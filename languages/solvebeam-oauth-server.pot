@@ -1,0 +1,322 @@
+# Copyright (C) 2026 SolveBeam
+# This file is distributed under the GPL v2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: SolveBeam OAuth Server 0.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/solvebeam-oauth-server\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-10-01T09:00:15+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: solvebeam-oauth-server\n"
+
+#. Plugin Name of the plugin
+#: solvebeam-oauth-server.php:11
+msgid "SolveBeam OAuth Server"
+msgstr ""
+
+#. Plugin URI of the plugin
+#. Author URI of the plugin
+#: solvebeam-oauth-server.php:12
+#: solvebeam-oauth-server.php:18
+msgid "https://www.solvebeam.com/"
+msgstr ""
+
+#. Description of the plugin
+#: solvebeam-oauth-server.php:13
+msgid "OAuth 2.1 server for the WordPress REST API: let apps and AI agents act on behalf of a user, with PKCE, Client ID Metadata Documents and dynamic client registration."
+msgstr ""
+
+#. Author of the plugin
+#: solvebeam-oauth-server.php:17
+msgid "SolveBeam"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:118
+msgid "Revoked"
+msgstr ""
+
+#. translators: %s: date
+#: psr-4/Admin/AdminPage.php:120
+#, php-format
+msgid "Revoked on %s"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:122
+msgid "Expired"
+msgstr ""
+
+#. translators: %s: date
+#: psr-4/Admin/AdminPage.php:124
+#, php-format
+msgid "Expired on %s"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:126
+#: psr-4/ClientStatus.php:36
+msgid "Active"
+msgstr ""
+
+#. translators: %s: date
+#: psr-4/Admin/AdminPage.php:128
+#, php-format
+msgid "Active until %s"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:143
+#: psr-4/Admin/AdminPage.php:144
+msgid "Authorizations"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:154
+#: psr-4/Admin/AdminPage.php:155
+#: psr-4/Admin/AdminPage.php:314
+msgid "Dashboard"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:162
+#: psr-4/Admin/AdminPage.php:163
+#: psr-4/Admin/AdminPage.php:417
+#: psr-4/Admin/AdminPage.php:506
+#: psr-4/Admin/ClientsListTable.php:77
+msgid "Connections"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:171
+#: psr-4/Admin/AdminPage.php:172
+#: psr-4/Admin/AdminPage.php:541
+msgid "Clients"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:283
+msgid "Connections revoked."
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:284
+msgid "Client blocked, and its connections revoked."
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:285
+msgid "Client unblocked."
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:286
+msgid "Client deleted, and its connections revoked."
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:319
+msgid "At a glance"
+msgstr ""
+
+#. translators: %s: number of connections
+#: psr-4/Admin/AdminPage.php:324
+#, php-format
+msgid "%s active connection"
+msgid_plural "%s active connections"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of users
+#: psr-4/Admin/AdminPage.php:330
+#, php-format
+msgid "%s connected user"
+msgid_plural "%s connected users"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of clients
+#: psr-4/Admin/AdminPage.php:336
+#, php-format
+msgid "%s active client"
+msgid_plural "%s active clients"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of clients
+#: psr-4/Admin/AdminPage.php:342
+#, php-format
+msgid "%s blocked client"
+msgid_plural "%s blocked clients"
+msgstr[0] ""
+msgstr[1] ""
+
+#: psr-4/Admin/AdminPage.php:359
+msgid "Latest connections"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:362
+#: psr-4/Admin/GrantsListTable.php:104
+msgid "No connections yet."
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:369
+#: psr-4/Admin/GrantsListTable.php:78
+msgid "Client"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:370
+#: psr-4/Admin/GrantsListTable.php:79
+msgid "User"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:371
+#: psr-4/Admin/GrantsListTable.php:81
+msgid "Connected"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:372
+#: psr-4/Admin/GrantsListTable.php:82
+msgid "Last used"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:373
+#: psr-4/Admin/AdminPage.php:419
+#: psr-4/Admin/ClientsListTable.php:79
+#: psr-4/Admin/GrantsListTable.php:83
+msgid "Status"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:384
+#: psr-4/Admin/GrantsListTable.php:152
+msgid "Unknown client"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:386
+#: psr-4/Admin/GrantsListTable.php:167
+msgid "Deleted user"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:400
+msgid "View all connections"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:405
+msgid "Latest clients"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:408
+#: psr-4/Admin/ClientsListTable.php:89
+msgid "No clients yet."
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:415
+#: psr-4/Admin/ClientsListTable.php:74
+msgid "Name"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:416
+#: psr-4/Admin/ClientsListTable.php:75
+msgid "Registration"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:418
+#: psr-4/Admin/ClientsListTable.php:78
+msgid "Added"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:438
+msgid "View all clients"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:509
+msgid "Show all"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:516
+msgid "Each time a user clicks \"Allow\" for a client, a connection is made. Revoking a connection signs the client out immediately; the user can connect again."
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:546
+msgid "Clients that registered themselves (DCR) or that a user approved with their published identity (CIMD). Blocking a client revokes its connections and refuses new ones."
+msgstr ""
+
+#: psr-4/Admin/ClientsListTable.php:76
+msgid "Redirects to"
+msgstr ""
+
+#: psr-4/Admin/ClientsListTable.php:105
+msgid "Unblock"
+msgstr ""
+
+#: psr-4/Admin/ClientsListTable.php:105
+msgid "Block"
+msgstr ""
+
+#: psr-4/Admin/ClientsListTable.php:106
+msgid "Delete"
+msgstr ""
+
+#: psr-4/Admin/GrantsListTable.php:80
+msgid "Resource"
+msgstr ""
+
+#: psr-4/Admin/GrantsListTable.php:94
+#: psr-4/Admin/GrantsListTable.php:144
+msgid "Revoke"
+msgstr ""
+
+#: psr-4/AuthorizationController.php:194
+msgid "Client identity published by"
+msgstr ""
+
+#: psr-4/AuthorizationController.php:202
+msgid "This client runs on your own computer. Only allow this if you just started connecting it yourself."
+msgstr ""
+
+#. translators: 1: client name, 2: user login
+#: psr-4/AuthorizationController.php:208
+#, php-format
+msgid "Allow %1$s to access this site as %2$s?"
+msgstr ""
+
+#: psr-4/AuthorizationController.php:233
+msgid "Connect"
+msgstr ""
+
+#: psr-4/AuthorizationController.php:240
+msgid "Allow"
+msgstr ""
+
+#: psr-4/AuthorizationController.php:241
+msgid "Deny"
+msgstr ""
+
+#: psr-4/AuthorizationController.php:242
+msgid "You will be redirected to"
+msgstr ""
+
+#: psr-4/AuthorizationController.php:246
+msgid "Access to"
+msgstr ""
+
+#: psr-4/BearerTokenAuthentication.php:201
+msgid "The access token is invalid or expired."
+msgstr ""
+
+#: psr-4/BearerTokenAuthentication.php:207
+msgid "The access token is not valid for this resource."
+msgstr ""
+
+#: psr-4/ClientStatus.php:37
+msgid "Blocked"
+msgstr ""
+
+#: psr-4/RegistrationType.php:38
+msgid "Automatic"
+msgstr ""
+
+#: psr-4/RegistrationType.php:39
+msgid "Published identity"
+msgstr ""
+
+#: psr-4/RegistrationType.php:50
+msgid "Dynamic Client Registration (DCR)"
+msgstr ""
+
+#: psr-4/RegistrationType.php:51
+msgid "Client ID Metadata Document (CIMD)"
+msgstr ""

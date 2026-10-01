@@ -1,0 +1,322 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: SolveBeam OAuth Server 0.1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-10-01T07:13:53+00:00\n"
+"PO-Revision-Date: 2026-10-01T09:00:15+00:00\n"
+"Language: nl_NL\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Domain: solvebeam-oauth-server\n"
+"X-Generator: Poedit 3.9\n"
+
+#. Plugin Name of the plugin
+#: solvebeam-oauth-server.php:11
+msgid "SolveBeam OAuth Server"
+msgstr "SolveBeam OAuth Server"
+
+#. Plugin URI of the plugin
+#. Author URI of the plugin
+#: solvebeam-oauth-server.php:12
+#: solvebeam-oauth-server.php:18
+msgid "https://www.solvebeam.com/"
+msgstr "https://www.solvebeam.nl/"
+
+#. Description of the plugin
+#: solvebeam-oauth-server.php:13
+msgid "OAuth 2.1 server for the WordPress REST API: let apps and AI agents act on behalf of a user, with PKCE, Client ID Metadata Documents and dynamic client registration."
+msgstr "OAuth 2.1-server voor de WordPress REST API: laat apps en AI-agents handelen namens een gebruiker, met PKCE, Client ID Metadata Documents en dynamische clientregistratie."
+
+#. Author of the plugin
+#: solvebeam-oauth-server.php:17
+msgid "SolveBeam"
+msgstr "SolveBeam"
+
+#: psr-4/Admin/AdminPage.php:118
+msgid "Revoked"
+msgstr "Ingetrokken"
+
+#. translators: %s: date
+#: psr-4/Admin/AdminPage.php:120
+#, php-format
+msgid "Revoked on %s"
+msgstr "Ingetrokken op %s"
+
+#: psr-4/Admin/AdminPage.php:122
+msgid "Expired"
+msgstr "Verlopen"
+
+#. translators: %s: date
+#: psr-4/Admin/AdminPage.php:124
+#, php-format
+msgid "Expired on %s"
+msgstr "Verlopen op %s"
+
+#: psr-4/Admin/AdminPage.php:126
+#: psr-4/ClientStatus.php:36
+msgid "Active"
+msgstr "Actief"
+
+#. translators: %s: date
+#: psr-4/Admin/AdminPage.php:128
+#, php-format
+msgid "Active until %s"
+msgstr "Actief tot %s"
+
+#: psr-4/Admin/AdminPage.php:143
+#: psr-4/Admin/AdminPage.php:144
+msgid "Authorizations"
+msgstr "Autorisaties"
+
+#: psr-4/Admin/AdminPage.php:154
+#: psr-4/Admin/AdminPage.php:155
+#: psr-4/Admin/AdminPage.php:314
+msgid "Dashboard"
+msgstr "Dashboard"
+
+#: psr-4/Admin/AdminPage.php:162
+#: psr-4/Admin/AdminPage.php:163
+#: psr-4/Admin/AdminPage.php:417
+#: psr-4/Admin/AdminPage.php:506
+#: psr-4/Admin/ClientsListTable.php:77
+msgid "Connections"
+msgstr "Koppelingen"
+
+#: psr-4/Admin/AdminPage.php:171
+#: psr-4/Admin/AdminPage.php:172
+#: psr-4/Admin/AdminPage.php:541
+msgid "Clients"
+msgstr "Clients"
+
+#: psr-4/Admin/AdminPage.php:283
+msgid "Connections revoked."
+msgstr "Koppelingen ingetrokken."
+
+#: psr-4/Admin/AdminPage.php:284
+msgid "Client blocked, and its connections revoked."
+msgstr "Client geblokkeerd en de koppelingen ingetrokken."
+
+#: psr-4/Admin/AdminPage.php:285
+msgid "Client unblocked."
+msgstr "Client gedeblokkeerd."
+
+#: psr-4/Admin/AdminPage.php:286
+msgid "Client deleted, and its connections revoked."
+msgstr "Client verwijderd en de koppelingen ingetrokken."
+
+#: psr-4/Admin/AdminPage.php:319
+msgid "At a glance"
+msgstr "In één oogopslag"
+
+#. translators: %s: number of connections
+#: psr-4/Admin/AdminPage.php:324
+#, php-format
+msgid "%s active connection"
+msgid_plural "%s active connections"
+msgstr[0] "%s actieve koppeling"
+msgstr[1] "%s actieve koppelingen"
+
+#. translators: %s: number of users
+#: psr-4/Admin/AdminPage.php:330
+#, php-format
+msgid "%s connected user"
+msgid_plural "%s connected users"
+msgstr[0] "%s verbonden gebruiker"
+msgstr[1] "%s verbonden gebruikers"
+
+#. translators: %s: number of clients
+#: psr-4/Admin/AdminPage.php:336
+#, php-format
+msgid "%s active client"
+msgid_plural "%s active clients"
+msgstr[0] "%s actieve client"
+msgstr[1] "%s actieve clients"
+
+#. translators: %s: number of clients
+#: psr-4/Admin/AdminPage.php:342
+#, php-format
+msgid "%s blocked client"
+msgid_plural "%s blocked clients"
+msgstr[0] "%s geblokkeerde client"
+msgstr[1] "%s geblokkeerde clients"
+
+#: psr-4/Admin/AdminPage.php:359
+msgid "Latest connections"
+msgstr "Laatste koppelingen"
+
+#: psr-4/Admin/AdminPage.php:362
+#: psr-4/Admin/GrantsListTable.php:104
+msgid "No connections yet."
+msgstr "Nog geen koppelingen."
+
+#: psr-4/Admin/AdminPage.php:369
+#: psr-4/Admin/GrantsListTable.php:78
+msgid "Client"
+msgstr "Client"
+
+#: psr-4/Admin/AdminPage.php:370
+#: psr-4/Admin/GrantsListTable.php:79
+msgid "User"
+msgstr "Gebruiker"
+
+#: psr-4/Admin/AdminPage.php:371
+#: psr-4/Admin/GrantsListTable.php:81
+msgid "Connected"
+msgstr "Verbonden"
+
+#: psr-4/Admin/AdminPage.php:372
+#: psr-4/Admin/GrantsListTable.php:82
+msgid "Last used"
+msgstr "Laatst gebruikt"
+
+#: psr-4/Admin/AdminPage.php:373
+#: psr-4/Admin/AdminPage.php:419
+#: psr-4/Admin/ClientsListTable.php:79
+#: psr-4/Admin/GrantsListTable.php:83
+msgid "Status"
+msgstr "Status"
+
+#: psr-4/Admin/AdminPage.php:384
+#: psr-4/Admin/GrantsListTable.php:152
+msgid "Unknown client"
+msgstr "Onbekende client"
+
+#: psr-4/Admin/AdminPage.php:386
+#: psr-4/Admin/GrantsListTable.php:167
+msgid "Deleted user"
+msgstr "Verwijderde gebruiker"
+
+#: psr-4/Admin/AdminPage.php:400
+msgid "View all connections"
+msgstr "Alle koppelingen bekijken"
+
+#: psr-4/Admin/AdminPage.php:405
+msgid "Latest clients"
+msgstr "Laatste clients"
+
+#: psr-4/Admin/AdminPage.php:408
+#: psr-4/Admin/ClientsListTable.php:89
+msgid "No clients yet."
+msgstr "Nog geen clients."
+
+#: psr-4/Admin/AdminPage.php:415
+#: psr-4/Admin/ClientsListTable.php:74
+msgid "Name"
+msgstr "Naam"
+
+#: psr-4/Admin/AdminPage.php:416
+#: psr-4/Admin/ClientsListTable.php:75
+msgid "Registration"
+msgstr "Registratie"
+
+#: psr-4/Admin/AdminPage.php:418
+#: psr-4/Admin/ClientsListTable.php:78
+msgid "Added"
+msgstr "Toegevoegd"
+
+#: psr-4/Admin/AdminPage.php:438
+msgid "View all clients"
+msgstr "Alle clients bekijken"
+
+#: psr-4/Admin/AdminPage.php:509
+msgid "Show all"
+msgstr "Alles tonen"
+
+#: psr-4/Admin/AdminPage.php:516
+msgid "Each time a user clicks \"Allow\" for a client, a connection is made. Revoking a connection signs the client out immediately; the user can connect again."
+msgstr "Elke keer dat een gebruiker op \"Toestaan\" klikt voor een client, ontstaat er een koppeling. Intrekken logt de client direct uit; de gebruiker kan daarna opnieuw koppelen."
+
+#: psr-4/Admin/AdminPage.php:546
+msgid "Clients that registered themselves (DCR) or that a user approved with their published identity (CIMD). Blocking a client revokes its connections and refuses new ones."
+msgstr "Clients die zichzelf hebben geregistreerd (DCR) of die een gebruiker heeft goedgekeurd via hun gepubliceerde identiteit (CIMD). Blokkeren trekt de koppelingen van een client in en weigert nieuwe."
+
+#: psr-4/Admin/ClientsListTable.php:76
+msgid "Redirects to"
+msgstr "Stuurt door naar"
+
+#: psr-4/Admin/ClientsListTable.php:105
+msgid "Unblock"
+msgstr "Deblokkeren"
+
+#: psr-4/Admin/ClientsListTable.php:105
+msgid "Block"
+msgstr "Blokkeren"
+
+#: psr-4/Admin/ClientsListTable.php:106
+msgid "Delete"
+msgstr "Verwijderen"
+
+#: psr-4/Admin/GrantsListTable.php:80
+msgid "Resource"
+msgstr "Resource"
+
+#: psr-4/Admin/GrantsListTable.php:94
+#: psr-4/Admin/GrantsListTable.php:144
+msgid "Revoke"
+msgstr "Intrekken"
+
+#: psr-4/AuthorizationController.php:194
+msgid "Client identity published by"
+msgstr "Client-identiteit gepubliceerd door"
+
+#: psr-4/AuthorizationController.php:202
+msgid "This client runs on your own computer. Only allow this if you just started connecting it yourself."
+msgstr "Deze client draait op je eigen computer. Sta dit alleen toe als je zojuist zelf bent begonnen met koppelen."
+
+#. translators: 1: client name, 2: user login
+#: psr-4/AuthorizationController.php:208
+#, php-format
+msgid "Allow %1$s to access this site as %2$s?"
+msgstr "%1$s toegang geven tot deze site als %2$s?"
+
+#: psr-4/AuthorizationController.php:233
+msgid "Connect"
+msgstr "Koppelen"
+
+#: psr-4/AuthorizationController.php:240
+msgid "Allow"
+msgstr "Toestaan"
+
+#: psr-4/AuthorizationController.php:241
+msgid "Deny"
+msgstr "Weigeren"
+
+#: psr-4/AuthorizationController.php:242
+msgid "You will be redirected to"
+msgstr "Je wordt doorgestuurd naar"
+
+#: psr-4/AuthorizationController.php:246
+msgid "Access to"
+msgstr "Toegang tot"
+
+#: psr-4/BearerTokenAuthentication.php:201
+msgid "The access token is invalid or expired."
+msgstr "Het toegangstoken is ongeldig of verlopen."
+
+#: psr-4/BearerTokenAuthentication.php:207
+msgid "The access token is not valid for this resource."
+msgstr "Het toegangstoken is niet geldig voor deze resource."
+
+#: psr-4/ClientStatus.php:37
+msgid "Blocked"
+msgstr "Geblokkeerd"
+
+#: psr-4/RegistrationType.php:38
+msgid "Automatic"
+msgstr "Automatisch"
+
+#: psr-4/RegistrationType.php:39
+msgid "Published identity"
+msgstr "Gepubliceerde identiteit"
+
+#: psr-4/RegistrationType.php:50
+msgid "Dynamic Client Registration (DCR)"
+msgstr "Dynamic Client Registration (DCR)"
+
+#: psr-4/RegistrationType.php:51
+msgid "Client ID Metadata Document (CIMD)"
+msgstr "Client ID Metadata Document (CIMD)"

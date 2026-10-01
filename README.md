@@ -1,2 +1,246 @@
-# solvebeam-oauth-server
-OAuth 2.1 server for the WordPress REST API: let apps and AI agents act on behalf of a user, with PKCE, Client ID Metadata Documents and dynamic client registration.
+# SolveBeam OAuth Server
+
+An OAuth 2.1 server for the WordPress REST API. Apps and AI agents, such as MCP clients like Claude, Claude Code, ChatGPT and MCP Inspector, can connect to a WordPress site and act as the WordPress user who approved the connection. It supports PKCE, Client ID Metadata Documents and dynamic client registration.
+
+The plugin is both sides of OAuth in one: the authorization server (login, consent, tokens) and the resource server (accepting those tokens on the REST API). It doesn't let users log in to WordPress with another provider, and it isn't an identity provider for single sign-on (no OpenID Connect ID tokens).
+
+**Requirements:** WordPress 6.9+, PHP 8.2+, and **pretty permalinks** (anything but "Plain"). The OAuth issuer URL lives under `/wp-json/` and can't contain a `?rest_route=` query string.
+
+## How it works
+
+All endpoints live under `/wp-json/solvebeam-oauth/v1`. The plugin doesn't need `/.well-known/` in the site root, which many shared hosts intercept.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /oauth-protected-resource/{route}` | Protected resource metadata (RFC 9728), one per REST route, e.g. `…/oauth-protected-resource/wp/v2/users/me` |
+| `GET /.well-known/openid-configuration` | Authorization server metadata |
+| `POST /register` | Dynamic client registration (RFC 7591), fallback for clients without CIMD support |
+| `GET/POST /authorize` | WordPress login + consent screen, returns an authorization code |
+| `POST /token` | Code + PKCE verifier → access/refresh token; refresh token rotation |
+
+The client finds all of this on its own:
+
+1. The client calls a REST route without a token and gets a `401` with a `WWW-Authenticate: Bearer resource_metadata="…"` header pointing to the protected resource metadata of that route.
+2. That document names the route's URL as the resource and the issuer `…/wp-json/solvebeam-oauth/v1`. Because the issuer has a path, clients also try `{issuer}/.well-known/openid-configuration`, which also lives under `/wp-json/`.
+3. The client identifies itself (see below), sends the user to `/authorize` (WordPress login, then "Allow"), and exchanges the code for tokens.
+4. Requests to that route with the bearer token run as that WordPress user, so the route's normal permission checks apply. Like application passwords, the token is checked in the `determine_current_user` filter, for REST requests only.
+
+### Resources: which route accepts a token
+
+Clients must send a resource indicator (RFC 8707) at `/authorize`: the URL of an existing REST route, such as `…/wp-json/wp/v2/users/me` or an MCP server's `…/wp-json/my-plugin/v1/mcp`. The MCP spec requires clients to send it. Without one, or for a URL that isn't a REST route, the client gets `invalid_target`. The consent screen shows the route.
+
+The access token only works on that route. On any other route, including `/batch/v1`, the token doesn't set a user at all and the request is refused with a `401`. Requests made internally while handling the request (`rest_do_request()`, embeds) run as the user, so normal capability checks apply there.
+
+No route needs to opt in: any REST route can be a resource, and discovery works for every existing route. A plugin that offers an API, such as an MCP Adapter server, needs nothing extra.
+
+Any logged-in user may connect a client. The token can't do more than that user can.
+
+### Client identification
+
+The server supports both ways the MCP spec offers for clients it has never seen before:
+
+- **Client ID Metadata Documents (CIMD, preferred).** The `client_id` is an https URL, such as `https://claude.ai/oauth/mcp-oauth-client-metadata`, that serves the client's name and `redirect_uris` as JSON. The server fetches it at `/authorize` and checks that the document's `client_id` matches the URL exactly and that the redirect URI is listed. Once a user approved the client, it is stored, and that row also caches the document (it respects `Cache-Control: max-age`, within 5 minutes to 1 day). Clients nobody approved are fetched on each request and never stored. The metadata advertises this with `client_id_metadata_document_supported: true`. In Claude's connector dialog this is "Use Claude's published identity".
+- **Dynamic Client Registration (DCR, fallback).** The client registers itself with `POST /register` and gets a `client_id` back. Without a `client_name`, the client is named after the host of its redirect URI.
+
+Safeguards for CIMD:
+
+- Documents are fetched with `wp_safe_remote_get()`, which refuses private and loopback addresses (SSRF).
+- Fetches don't follow redirects, time out after 5 seconds and are capped at 10 KB.
+- The consent screen shows who published the client identity and where the user will be redirected.
+- For `localhost` redirects, the consent screen shows a warning: any local app can claim to be any client that way.
+- Loopback redirect URIs may use any port (RFC 8252 §7.3), because native clients pick a free port at runtime.
+
+### Storage
+
+Three custom tables, created and upgraded automatically (no activation hook needed):
+
+| Table | Holds |
+| --- | --- |
+| `{prefix}solvebeam_oauth_clients` | Clients registered via DCR, and CIMD clients once a user approved them. `metadata` holds the full client metadata as JSON (the DCR request or the CIMD document); for CIMD clients the row also caches that document. Blocked clients can't be authorized. |
+| `{prefix}solvebeam_oauth_grants` | Connections: a user's approval of a client ("Allow"), for one resource (RFC 8707). Every approval is its own grant, so the same app on two devices can be revoked separately. |
+| `{prefix}solvebeam_oauth_tokens` | Access tokens (1 hour) and refresh tokens (30 days), stored as SHA-256 hash only. Refresh tokens rotate on use. |
+
+Authorization codes (2 minutes, single use) stay in transients. A daily cron job deletes expired tokens, and revoked or expired grants after 30 days. Deleting a WordPress user deletes their grants.
+
+Tokens carry a prefix (`solvebeam_oauth_access_token_`, `solvebeam_oauth_refresh_token_`). Bearer tokens without it belong to other plugins (for example a JWT plugin) and are left alone.
+
+### Admin
+
+**Authorizations** in the admin menu (for `manage_options`):
+
+- **Connections:** who connected which app, to which resource, and when it was last used. Revoke one, several, or filter by app or user.
+- **Clients:** the known apps. Block an app (revokes its connections and refuses new ones), or delete it.
+
+Dutch translations are included in `languages/`.
+
+### Known trade-offs
+
+- **No scopes yet.** A token means "this user, with all of their capabilities", on the route it was issued for. The `scope` column on grants is reserved for this.
+- **A resource indicator is required.** Generic OAuth clients that don't send one can't connect.
+- **Only public clients.** No client secrets yet, so no confidential clients (for example Zapier or ChatGPT Actions). The `client_type` and `client_secret_hash` columns are reserved for this.
+- **No OpenID Connect.** The metadata is served as `openid-configuration` because clients look for it there, but no ID tokens are issued and the key set is empty.
+- **DCR registrations accumulate**, and anyone can register a client. Delete unused ones under Authorizations → Clients. Clients using CIMD are only stored once a user approved them.
+- **An access token stays valid until it expires after a refresh.** Revoking the connection invalidates all its tokens immediately.
+
+## Development
+
+```sh
+npm install        # wp-env, Playground CLI, cloudflared
+composer install   # PHPCS (WordPress standards), PHPStan, parallel-lint
+```
+
+### Static checks
+
+```sh
+composer test      # lint + phpcs + phpstan
+composer phpcbf    # auto-fix coding standards
+```
+
+### Build
+
+```sh
+composer build     # build/solvebeam-oauth-server/ + build/solvebeam-oauth-server.<version>.zip
+```
+
+Two-stage rsync, as in the [SolveBeam plugin boilerplate](https://github.com/solvebeam/solvebeam-wordpress-plugin-boilerplate): stage 1 copies the source (respecting `.distignore`) and runs `composer install --no-dev`; stage 2 copies that again (respecting `.distignore`) to `build/solvebeam-oauth-server/`, generates the `.pot`, `.mo` and `.l10n.php` files and creates the ZIP with `wp dist-archive`.
+
+### Translations
+
+```sh
+composer make-pot  # build, copy languages/ back, update the .po files from the new .pot
+```
+
+### A local WordPress
+
+Pick one. Both mount this plugin (activated) and the dev mu-plugins from `dev/mu-plugins/`, and both set pretty permalinks. Login is `admin` / `password`. The ports differ from SolveBeam MCP's, so both can run side by side.
+
+**WordPress Playground (no Docker, fastest):**
+
+```sh
+npm run playground   # → http://127.0.0.1:9401
+```
+
+The site runs in WebAssembly and resets on every start. Wait for `Ready!`. The very first request right after boot can fail, so just retry.
+
+**wp-env (Docker, closer to production: Apache + MySQL):**
+
+```sh
+npm run env:start    # → http://localhost:8890
+npm run env:stop
+```
+
+### End-to-end test
+
+`tests/e2e/oauth-flow.mjs` runs the complete flow with plain `fetch()`, so every step is visible. It plays both roles: the client (discovery, client identification, PKCE, tokens) and the user in the browser (logging in to WordPress and clicking "Allow"). The protected resource is a core route, `/wp/v2/users/me`. After the token exchange it checks that the token works there and not on another route, and that refresh tokens rotate.
+
+It runs the flow twice:
+
+- **`cimd`** uses a Client ID Metadata Document. That document is served by `dev/mu-plugins/solvebeam-oauth-server-dev-e2e-client.php` at a reserved `.invalid` URL, via core's `pre_http_request` filter. The plugin itself needs no test hooks, and the SSRF protection stays fully active.
+- **`dcr`** registers the client via `POST /register`.
+
+```sh
+npm run test:e2e                                  # Playground (http://127.0.0.1:9401)
+WP_URL=http://localhost:8890 npm run test:e2e     # wp-env
+WP_URL=https://….trycloudflare.com npm run test:e2e
+```
+
+Use `WP_USER` / `WP_PASS` for other credentials. Against a site without the dev mu-plugins, such as a staging site, run only the DCR flow with `E2E_FLOWS=dcr`. Expected output includes:
+
+```
+✓ CIMD flow works end to end.
+✓ DCR flow works end to end.
+```
+
+### Testing with online clients via a Cloudflare Quick Tunnel
+
+Online clients connect from their own servers, so they need a public **https** URL. A [Cloudflare Quick Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) gives your local site one, without a Cloudflare account:
+
+```sh
+npm run playground          # or: npm run env:start
+npm run tunnel:playground   # or: npm run tunnel:env
+```
+
+cloudflared prints a URL like `https://random-words.trycloudflare.com`.
+
+**Why the dev tunnel mu-plugin is needed:** WordPress builds every URL from its stored `home` URL (`http://localhost…`), so without help the discovery documents would send the online client to `localhost`. `dev/mu-plugins/solvebeam-oauth-server-dev-tunnel.php` swaps in the tunnel hostname and marks the request as https, but only for `*.trycloudflare.com` and ngrok hostnames. It is mounted automatically by both environments. **Never install it on a real site.**
+
+**Before you start a tunnel:**
+
+- **Change the admin password.** The tunnel makes your local site public, and `admin` / `password` is the first thing anyone tries:
+  ```sh
+  npx wp-env run cli wp user update admin --user_pass='something-long'
+  ```
+  In Playground, change it in the admin under Users → Profile. Then use `WP_PASS` for the e2e test.
+- **The URL changes every time you start the tunnel.**
+- **Stop the tunnel (Ctrl+C) when you're done.**
+
+**Troubleshooting:**
+
+- **Every request returns an empty `404` from Cloudflare.** An existing `~/.cloudflared/config.yml` (from named tunnels) hijacks quick tunnels. The npm scripts avoid this by passing `--config dev/cloudflared-quick-tunnel.yml`.
+- **The hostname doesn't resolve for the first minute.** Your OS may have cached the "not found" answer from before the tunnel existed. Wait a bit, or check with `dig @1.1.1.1 <host>`. Online clients aren't affected.
+- **`HTTP 405` on the very first request after `npm run playground`.** Playground was still booting. Retry.
+
+## Project layout
+
+```
+solvebeam-oauth-server.php                 plugin bootstrap: autoloader + Plugin::instance()
+psr-4/                                     classes, namespace SolveBeam\WordPressOAuthServer
+  Plugin.php                                 wires everything together
+  DiscoveryController.php                    OAuth discovery metadata (/.well-known/…)
+  RegistrationController.php                 dynamic client registration (/register)
+  AuthorizationController.php                login + consent screen (/authorize)
+  TokenController.php                        code/refresh token exchange (/token)
+  Database.php                               custom tables (create/upgrade) + daily cleanup
+  ClientRepository.php                       clients table + Client ID Metadata Documents
+  GrantRepository.php                        grants table: connections, revoke
+  TokenStore.php                             codes (transients) and hashed tokens (table)
+  RedirectUri.php                            redirect URI validation and matching
+  BearerTokenAuthentication.php              determine_current_user, resource check, WWW-Authenticate
+  Admin/                                     "Authorizations" admin menu: connections, clients
+languages/                                 translations: .pot, nl_NL .po (source) + generated .mo/.l10n.php
+vendor/                                    Composer autoloader (required at runtime)
+dev/mu-plugins/solvebeam-oauth-server-dev-tunnel.php      dev-only: public tunnel URLs
+dev/mu-plugins/solvebeam-oauth-server-dev-e2e-client.php  dev-only: CIMD document for the e2e test
+dev/cloudflared-quick-tunnel.yml           keeps ~/.cloudflared/config.yml out of quick tunnels
+tests/e2e/oauth-flow.mjs                   end-to-end test with plain fetch()
+blueprint.json                             WordPress Playground setup
+.wp-env.json                               wp-env setup
+composer.json, phpcs.xml.dist, phpstan.neon.dist   static checks, build and translation scripts
+.distignore, .gitattributes                excluded from the build ZIP and from git archives
+```
+
+## Abbreviations
+
+| Abbreviation | Meaning |
+| --- | --- |
+| API | Application Programming Interface |
+| CIMD | Client ID Metadata Document(s) |
+| DCR | Dynamic Client Registration (RFC 7591) |
+| e2e | End-to-end (test) |
+| HTTP(S) | Hypertext Transfer Protocol (Secure) |
+| ID | Identifier |
+| JSON | JavaScript Object Notation |
+| JWT | JSON Web Token |
+| MCP | Model Context Protocol |
+| mu-plugin | Must-use plugin (WordPress) |
+| OAuth | Open Authorization |
+| OIDC | OpenID Connect |
+| PHPCS | PHP CodeSniffer |
+| PKCE | Proof Key for Code Exchange (RFC 7636) |
+| REST | Representational State Transfer |
+| RFC | Request for Comments (IETF standard) |
+| S256 | SHA-256 code challenge method of PKCE |
+| SHA-256 | Secure Hash Algorithm, 256 bits |
+| SSRF | Server-Side Request Forgery |
+| URI | Uniform Resource Identifier |
+| URL | Uniform Resource Locator |
+
+## Links
+
+- https://oauth.net/2.1/
+- https://www.rfc-editor.org/rfc/rfc7636 (PKCE)
+- https://www.rfc-editor.org/rfc/rfc7591 (Dynamic Client Registration)
+- https://www.rfc-editor.org/rfc/rfc8707 (Resource Indicators)
+- https://www.rfc-editor.org/rfc/rfc9728 (Protected Resource Metadata)
+- https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/ (Client ID Metadata Document)
+- https://modelcontextprotocol.io/specification/draft/basic/authorization

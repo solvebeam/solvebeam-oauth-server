@@ -1,0 +1,21 @@
+{
+	"name": "solvebeam-oauth-server",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"playground": "wp-playground-cli server --mount=.:/wordpress/wp-content/plugins/solvebeam-oauth-server --mount=./dev/mu-plugins:/wordpress/wp-content/mu-plugins --blueprint=blueprint.json --port=9401",
+		"env:start": "wp-env start",
+		"env:stop": "wp-env stop",
+		"tunnel:playground": "cloudflared tunnel --config dev/cloudflared-quick-tunnel.yml --url http://127.0.0.1:9401",
+		"tunnel:env": "cloudflared tunnel --config dev/cloudflared-quick-tunnel.yml --url http://localhost:8890",
+		"test:e2e": "node tests/e2e/oauth-flow.mjs"
+	},
+	"devDependencies": {
+		"@wordpress/env": "^11.16.0",
+		"@wp-playground/cli": "^3.1.56",
+		"cloudflared": "^0.7.3"
+	},
+	"engines": {
+		"node": ">=20"
+	}
+}

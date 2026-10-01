@@ -1,0 +1,5 @@
+# Passed with `--config` so that an existing ~/.cloudflared/config.yml (named
+# tunnels, ingress rules) doesn't hijack the quick tunnel — which otherwise
+# answers every request with an empty 404. cloudflared refuses an empty file,
+# hence the one harmless setting.
+no-autoupdate: true
