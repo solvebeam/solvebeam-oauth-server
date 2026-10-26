@@ -94,7 +94,8 @@ final class TokenController {
 				return $this->error( 'invalid_grant' );
 			}
 
-			// The resource sent here, if any, must match the one at /authorize (RFC 8707).
+			// The resource sent here, if any, must match the one at /authorize (RFC 8707),
+			// which may be empty: a token for the whole REST API.
 			$resource = (string) ( $params['resource'] ?? '' );
 
 			if ( '' !== $resource && \untrailingslashit( $resource ) !== \untrailingslashit( $data['resource'] ) ) {

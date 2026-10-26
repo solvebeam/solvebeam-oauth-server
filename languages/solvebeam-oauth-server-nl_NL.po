@@ -8,7 +8,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2026-10-01T07:13:53+00:00\n"
-"PO-Revision-Date: 2026-10-01T09:00:15+00:00\n"
+"PO-Revision-Date: 2026-10-26T13:25:31+00:00\n"
 "Language: nl_NL\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Domain: solvebeam-oauth-server\n"
@@ -36,84 +36,85 @@ msgstr "OAuth 2.1-server voor de WordPress REST API: laat apps en AI-agents hand
 msgid "SolveBeam"
 msgstr "SolveBeam"
 
-#: psr-4/Admin/AdminPage.php:118
+#: psr-4/Admin/AdminPage.php:75
+#: psr-4/Admin/AdminPage.php:160
+#: psr-4/Admin/AdminPage.php:161
+#: psr-4/Admin/AdminPage.php:321
+msgid "Dashboard"
+msgstr "Dashboard"
+
+#: psr-4/Admin/AdminPage.php:124
 msgid "Revoked"
 msgstr "Ingetrokken"
 
 #. translators: %s: date
-#: psr-4/Admin/AdminPage.php:120
+#: psr-4/Admin/AdminPage.php:126
 #, php-format
 msgid "Revoked on %s"
 msgstr "Ingetrokken op %s"
 
-#: psr-4/Admin/AdminPage.php:122
+#: psr-4/Admin/AdminPage.php:128
 msgid "Expired"
 msgstr "Verlopen"
 
 #. translators: %s: date
-#: psr-4/Admin/AdminPage.php:124
+#: psr-4/Admin/AdminPage.php:130
 #, php-format
 msgid "Expired on %s"
 msgstr "Verlopen op %s"
 
-#: psr-4/Admin/AdminPage.php:126
+#: psr-4/Admin/AdminPage.php:132
 #: psr-4/ClientStatus.php:36
 msgid "Active"
 msgstr "Actief"
 
 #. translators: %s: date
-#: psr-4/Admin/AdminPage.php:128
+#: psr-4/Admin/AdminPage.php:134
 #, php-format
 msgid "Active until %s"
 msgstr "Actief tot %s"
 
-#: psr-4/Admin/AdminPage.php:143
-#: psr-4/Admin/AdminPage.php:144
+#: psr-4/Admin/AdminPage.php:149
+#: psr-4/Admin/AdminPage.php:150
 msgid "Authorizations"
 msgstr "Autorisaties"
 
-#: psr-4/Admin/AdminPage.php:154
-#: psr-4/Admin/AdminPage.php:155
-#: psr-4/Admin/AdminPage.php:314
-msgid "Dashboard"
-msgstr "Dashboard"
-
-#: psr-4/Admin/AdminPage.php:162
-#: psr-4/Admin/AdminPage.php:163
-#: psr-4/Admin/AdminPage.php:417
-#: psr-4/Admin/AdminPage.php:506
+#: psr-4/Admin/AdminPage.php:168
+#: psr-4/Admin/AdminPage.php:169
+#: psr-4/Admin/AdminPage.php:424
+#: psr-4/Admin/AdminPage.php:589
 #: psr-4/Admin/ClientsListTable.php:77
 msgid "Connections"
 msgstr "Koppelingen"
 
-#: psr-4/Admin/AdminPage.php:171
-#: psr-4/Admin/AdminPage.php:172
-#: psr-4/Admin/AdminPage.php:541
+#: psr-4/Admin/AdminPage.php:177
+#: psr-4/Admin/AdminPage.php:178
+#: psr-4/Admin/AdminPage.php:624
 msgid "Clients"
 msgstr "Clients"
 
-#: psr-4/Admin/AdminPage.php:283
+#: psr-4/Admin/AdminPage.php:289
 msgid "Connections revoked."
 msgstr "Koppelingen ingetrokken."
 
-#: psr-4/Admin/AdminPage.php:284
+#: psr-4/Admin/AdminPage.php:290
 msgid "Client blocked, and its connections revoked."
 msgstr "Client geblokkeerd en de koppelingen ingetrokken."
 
-#: psr-4/Admin/AdminPage.php:285
+#: psr-4/Admin/AdminPage.php:291
 msgid "Client unblocked."
 msgstr "Client gedeblokkeerd."
 
-#: psr-4/Admin/AdminPage.php:286
+#: psr-4/Admin/AdminPage.php:292
 msgid "Client deleted, and its connections revoked."
 msgstr "Client verwijderd en de koppelingen ingetrokken."
 
-#: psr-4/Admin/AdminPage.php:319
+#: psr-4/Admin/AdminPage.php:326
 msgid "At a glance"
 msgstr "In één oogopslag"
 
 #. translators: %s: number of connections
-#: psr-4/Admin/AdminPage.php:324
+#: psr-4/Admin/AdminPage.php:331
 #, php-format
 msgid "%s active connection"
 msgid_plural "%s active connections"
@@ -121,7 +122,7 @@ msgstr[0] "%s actieve koppeling"
 msgstr[1] "%s actieve koppelingen"
 
 #. translators: %s: number of users
-#: psr-4/Admin/AdminPage.php:330
+#: psr-4/Admin/AdminPage.php:337
 #, php-format
 msgid "%s connected user"
 msgid_plural "%s connected users"
@@ -129,7 +130,7 @@ msgstr[0] "%s verbonden gebruiker"
 msgstr[1] "%s verbonden gebruikers"
 
 #. translators: %s: number of clients
-#: psr-4/Admin/AdminPage.php:336
+#: psr-4/Admin/AdminPage.php:343
 #, php-format
 msgid "%s active client"
 msgid_plural "%s active clients"
@@ -137,100 +138,144 @@ msgstr[0] "%s actieve client"
 msgstr[1] "%s actieve clients"
 
 #. translators: %s: number of clients
-#: psr-4/Admin/AdminPage.php:342
+#: psr-4/Admin/AdminPage.php:349
 #, php-format
 msgid "%s blocked client"
 msgid_plural "%s blocked clients"
 msgstr[0] "%s geblokkeerde client"
 msgstr[1] "%s geblokkeerde clients"
 
-#: psr-4/Admin/AdminPage.php:359
+#: psr-4/Admin/AdminPage.php:366
 msgid "Latest connections"
 msgstr "Laatste koppelingen"
 
-#: psr-4/Admin/AdminPage.php:362
+#: psr-4/Admin/AdminPage.php:369
 #: psr-4/Admin/GrantsListTable.php:104
 msgid "No connections yet."
 msgstr "Nog geen koppelingen."
 
-#: psr-4/Admin/AdminPage.php:369
+#: psr-4/Admin/AdminPage.php:376
 #: psr-4/Admin/GrantsListTable.php:78
 msgid "Client"
 msgstr "Client"
 
-#: psr-4/Admin/AdminPage.php:370
+#: psr-4/Admin/AdminPage.php:377
 #: psr-4/Admin/GrantsListTable.php:79
 msgid "User"
 msgstr "Gebruiker"
 
-#: psr-4/Admin/AdminPage.php:371
+#: psr-4/Admin/AdminPage.php:378
 #: psr-4/Admin/GrantsListTable.php:81
 msgid "Connected"
 msgstr "Verbonden"
 
-#: psr-4/Admin/AdminPage.php:372
+#: psr-4/Admin/AdminPage.php:379
 #: psr-4/Admin/GrantsListTable.php:82
 msgid "Last used"
 msgstr "Laatst gebruikt"
 
-#: psr-4/Admin/AdminPage.php:373
-#: psr-4/Admin/AdminPage.php:419
+#: psr-4/Admin/AdminPage.php:380
+#: psr-4/Admin/AdminPage.php:426
 #: psr-4/Admin/ClientsListTable.php:79
 #: psr-4/Admin/GrantsListTable.php:83
 msgid "Status"
 msgstr "Status"
 
-#: psr-4/Admin/AdminPage.php:384
+#: psr-4/Admin/AdminPage.php:391
 #: psr-4/Admin/GrantsListTable.php:152
 msgid "Unknown client"
 msgstr "Onbekende client"
 
-#: psr-4/Admin/AdminPage.php:386
+#: psr-4/Admin/AdminPage.php:393
 #: psr-4/Admin/GrantsListTable.php:167
 msgid "Deleted user"
 msgstr "Verwijderde gebruiker"
 
-#: psr-4/Admin/AdminPage.php:400
+#: psr-4/Admin/AdminPage.php:407
 msgid "View all connections"
 msgstr "Alle koppelingen bekijken"
 
-#: psr-4/Admin/AdminPage.php:405
+#: psr-4/Admin/AdminPage.php:412
 msgid "Latest clients"
 msgstr "Laatste clients"
 
-#: psr-4/Admin/AdminPage.php:408
+#: psr-4/Admin/AdminPage.php:415
 #: psr-4/Admin/ClientsListTable.php:89
 msgid "No clients yet."
 msgstr "Nog geen clients."
 
-#: psr-4/Admin/AdminPage.php:415
+#: psr-4/Admin/AdminPage.php:422
 #: psr-4/Admin/ClientsListTable.php:74
 msgid "Name"
 msgstr "Naam"
 
-#: psr-4/Admin/AdminPage.php:416
+#: psr-4/Admin/AdminPage.php:423
 #: psr-4/Admin/ClientsListTable.php:75
 msgid "Registration"
 msgstr "Registratie"
 
-#: psr-4/Admin/AdminPage.php:418
+#: psr-4/Admin/AdminPage.php:425
 #: psr-4/Admin/ClientsListTable.php:78
 msgid "Added"
 msgstr "Toegevoegd"
 
-#: psr-4/Admin/AdminPage.php:438
+#: psr-4/Admin/AdminPage.php:445
 msgid "View all clients"
 msgstr "Alle clients bekijken"
 
-#: psr-4/Admin/AdminPage.php:509
+#: psr-4/Admin/AdminPage.php:450
+msgid "REST API endpoints"
+msgstr "REST API-endpoints"
+
+#: psr-4/Admin/AdminPage.php:459
+msgid "Authorization server metadata (RFC 8414): the issuer and the URLs of the other endpoints."
+msgstr "Metadata van de autorisatieserver (RFC 8414): de issuer en de URL's van de andere endpoints."
+
+#: psr-4/Admin/AdminPage.php:465
+msgid "The same metadata at the OpenID Connect path, which MCP clients also try."
+msgstr "Dezelfde metadata op het OpenID Connect-pad, dat MCP-clients ook proberen."
+
+#: psr-4/Admin/AdminPage.php:471
+msgid "Protected resource metadata (RFC 9728) of a REST route, such as an MCP endpoint. Its 401 response points here."
+msgstr "Protected resource metadata (RFC 9728) van een REST-route, zoals een MCP-endpoint. De 401-response van die route verwijst hiernaar."
+
+#: psr-4/Admin/AdminPage.php:477
+msgid "Dynamic client registration (RFC 7591)."
+msgstr "Dynamische clientregistratie (RFC 7591)."
+
+#: psr-4/Admin/AdminPage.php:483
+msgid "Authorization: the screen where the user allows or denies a client."
+msgstr "Autorisatie: het scherm waar de gebruiker een client toestaat of weigert."
+
+#: psr-4/Admin/AdminPage.php:489
+msgid "Exchanges an authorization code or refresh token for an access token."
+msgstr "Wisselt een autorisatiecode of refresh token in voor een toegangstoken."
+
+#: psr-4/Admin/AdminPage.php:495
+msgid "JSON Web Key Set, empty: no ID tokens are issued."
+msgstr "JSON Web Key Set, leeg: er worden geen ID-tokens uitgegeven."
+
+#: psr-4/Admin/AdminPage.php:501
+msgid "Endpoint"
+msgstr "Endpoint"
+
+#: psr-4/Admin/AdminPage.php:502
+msgid "Method"
+msgstr "Methode"
+
+#: psr-4/Admin/AdminPage.php:503
+msgid "Description"
+msgstr "Beschrijving"
+
+#: psr-4/Admin/AdminPage.php:592
 msgid "Show all"
 msgstr "Alles tonen"
 
-#: psr-4/Admin/AdminPage.php:516
+#: psr-4/Admin/AdminPage.php:599
 msgid "Each time a user clicks \"Allow\" for a client, a connection is made. Revoking a connection signs the client out immediately; the user can connect again."
 msgstr "Elke keer dat een gebruiker op \"Toestaan\" klikt voor een client, ontstaat er een koppeling. Intrekken logt de client direct uit; de gebruiker kan daarna opnieuw koppelen."
 
-#: psr-4/Admin/AdminPage.php:546
+#: psr-4/Admin/AdminPage.php:629
 msgid "Clients that registered themselves (DCR) or that a user approved with their published identity (CIMD). Blocking a client revokes its connections and refuses new ones."
 msgstr "Clients die zichzelf hebben geregistreerd (DCR) of die een gebruiker heeft goedgekeurd via hun gepubliceerde identiteit (CIMD). Blokkeren trekt de koppelingen van een client in en weigert nieuwe."
 
@@ -259,45 +304,53 @@ msgstr "Resource"
 msgid "Revoke"
 msgstr "Intrekken"
 
-#: psr-4/AuthorizationController.php:194
+#: psr-4/Admin/GrantsListTable.php:185
+msgid "Whole REST API"
+msgstr "Hele REST API"
+
+#: psr-4/AuthorizationController.php:196
 msgid "Client identity published by"
 msgstr "Client-identiteit gepubliceerd door"
 
-#: psr-4/AuthorizationController.php:202
+#: psr-4/AuthorizationController.php:204
 msgid "This client runs on your own computer. Only allow this if you just started connecting it yourself."
 msgstr "Deze client draait op je eigen computer. Sta dit alleen toe als je zojuist zelf bent begonnen met koppelen."
 
 #. translators: 1: client name, 2: user login
-#: psr-4/AuthorizationController.php:208
+#: psr-4/AuthorizationController.php:210
 #, php-format
 msgid "Allow %1$s to access this site as %2$s?"
 msgstr "%1$s toegang geven tot deze site als %2$s?"
 
-#: psr-4/AuthorizationController.php:233
+#: psr-4/AuthorizationController.php:235
 msgid "Connect"
 msgstr "Koppelen"
 
-#: psr-4/AuthorizationController.php:240
+#: psr-4/AuthorizationController.php:242
 msgid "Allow"
 msgstr "Toestaan"
 
-#: psr-4/AuthorizationController.php:241
+#: psr-4/AuthorizationController.php:243
 msgid "Deny"
 msgstr "Weigeren"
 
-#: psr-4/AuthorizationController.php:242
+#: psr-4/AuthorizationController.php:244
 msgid "You will be redirected to"
 msgstr "Je wordt doorgestuurd naar"
 
-#: psr-4/AuthorizationController.php:246
+#: psr-4/AuthorizationController.php:248
 msgid "Access to"
 msgstr "Toegang tot"
 
-#: psr-4/BearerTokenAuthentication.php:201
+#: psr-4/AuthorizationController.php:250
+msgid "the whole REST API"
+msgstr "de hele REST API"
+
+#: psr-4/BearerTokenAuthentication.php:203
 msgid "The access token is invalid or expired."
 msgstr "Het toegangstoken is ongeldig of verlopen."
 
-#: psr-4/BearerTokenAuthentication.php:207
+#: psr-4/BearerTokenAuthentication.php:209
 msgid "The access token is not valid for this resource."
 msgstr "Het toegangstoken is niet geldig voor deze resource."
 

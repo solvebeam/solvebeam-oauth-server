@@ -28,6 +28,8 @@ use WP_REST_Server;
  *
  * A token is bound to one resource (RFC 8707): the URL of a REST route,
  * such as an MCP server. On any other route it doesn't set a user at all.
+ * A token without resource, for clients that don't send one, is valid for
+ * the whole REST API.
  *
  * A 401 gets a `WWW-Authenticate` header that points the client to the
  * protected resource metadata for that route, so it can start the OAuth flow
@@ -237,12 +239,16 @@ final class BearerTokenAuthentication {
 	 * Whether this request is for the resource the token was issued for. The
 	 * route comes from the main request, as in rest_api_loaded(), so internal
 	 * requests (rest_do_request(), embeds) run as the user, while /batch/v1 is
-	 * refused.
+	 * refused. A token without resource is valid for the whole REST API.
 	 *
-	 * @param string $resource_url Resource (RFC 8707), a URL.
+	 * @param string $resource_url Resource (RFC 8707), a URL, or empty.
 	 * @return bool
 	 */
 	private function is_resource( string $resource_url ): bool {
+		if ( '' === $resource_url ) {
+			return true;
+		}
+
 		$route = \untrailingslashit( (string) ( $GLOBALS['wp']->query_vars['rest_route'] ?? '' ) );
 
 		return \untrailingslashit( \rest_url( \ltrim( $route, '/' ) ) ) === \untrailingslashit( $resource_url );

@@ -27,9 +27,11 @@ The client finds all of this on its own:
 
 ### Resources: which route accepts a token
 
-Clients must send a resource indicator (RFC 8707) at `/authorize`: the URL of an existing REST route, such as `…/wp-json/wp/v2/users/me` or an MCP server's `…/wp-json/my-plugin/v1/mcp`. The MCP spec requires clients to send it. Without one, or for a URL that isn't a REST route, the client gets `invalid_target`. The consent screen shows the route.
+Clients should send a resource indicator (RFC 8707) at `/authorize`: the URL of an existing REST route, such as `…/wp-json/wp/v2/users/me` or an MCP server's `…/wp-json/my-plugin/v1/mcp`. The MCP spec requires clients to send it. For a URL that isn't a REST route, the client gets `invalid_target`. The consent screen shows the route.
 
-The access token only works on that route. On any other route, including `/batch/v1`, the token doesn't set a user at all and the request is refused with a `401`. Requests made internally while handling the request (`rest_do_request()`, embeds) run as the user, so normal capability checks apply there.
+Not every client sends one: Microsoft Copilot Studio doesn't, neither at `/authorize` nor at registration, and nothing else in its requests tells which route it's for. Without a resource indicator, the token is valid for the whole REST API. The consent screen and the Connections list say so.
+
+An access token with a resource only works on that route. On any other route, including `/batch/v1`, the token doesn't set a user at all and the request is refused with a `401`. Requests made internally while handling the request (`rest_do_request()`, embeds) run as the user, so normal capability checks apply there.
 
 No route needs to opt in: any REST route can be a resource, and discovery works for every existing route. A plugin that offers an API, such as an MCP Adapter server, needs nothing extra.
 
@@ -57,7 +59,7 @@ Three custom tables, created and upgraded automatically (no activation hook need
 | Table | Holds |
 | --- | --- |
 | `{prefix}solvebeam_oauth_clients` | Clients registered via DCR, and CIMD clients once a user approved them. `metadata` holds the full client metadata as JSON (the DCR request or the CIMD document); for CIMD clients the row also caches that document. Blocked clients can't be authorized. |
-| `{prefix}solvebeam_oauth_grants` | Connections: a user's approval of a client ("Allow"), for one resource (RFC 8707). Every approval is its own grant, so the same app on two devices can be revoked separately. |
+| `{prefix}solvebeam_oauth_grants` | Connections: a user's approval of a client ("Allow"), for one resource (RFC 8707), or empty for the whole REST API. Every approval is its own grant, so the same app on two devices can be revoked separately. |
 | `{prefix}solvebeam_oauth_tokens` | Access tokens (1 hour) and refresh tokens (30 days), stored as SHA-256 hash only. Refresh tokens rotate on use. |
 
 Authorization codes (2 minutes, single use) stay in transients. A daily cron job deletes expired tokens, and revoked or expired grants after 30 days. Deleting a WordPress user deletes their grants.
@@ -75,8 +77,8 @@ Dutch translations are included in `languages/`.
 
 ### Known trade-offs
 
-- **No scopes yet.** A token means "this user, with all of their capabilities", on the route it was issued for. The `scope` column on grants is reserved for this.
-- **A resource indicator is required.** Generic OAuth clients that don't send one can't connect.
+- **No scopes yet.** A token means "this user, with all of their capabilities", on the route it was issued for, or on the whole REST API without one. The `scope` column on grants is reserved for this.
+- **A resource indicator is optional.** Clients that don't send one, such as Copilot Studio, get a token for the whole REST API instead of one route.
 - **Only public clients.** No client secrets yet, so no confidential clients (for example Zapier or ChatGPT Actions). The `client_type` and `client_secret_hash` columns are reserved for this.
 - **No OpenID Connect.** The metadata is served as `openid-configuration` because clients look for it there, but no ID tokens are issued and the key set is empty.
 - **DCR registrations accumulate**, and anyone can register a client. Delete unused ones under Authorizations → Clients. Clients using CIMD are only stored once a user approved them.

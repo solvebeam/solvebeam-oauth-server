@@ -90,9 +90,11 @@ final class AuthorizationController {
 			return new WP_REST_Response( 'Invalid authorization request.', 400 );
 		}
 
-		// Resource indicator (RFC 8707), required: the URL of the REST route the
-		// token is for, such as an MCP server. The token will only be valid there.
-		if ( null === BearerTokenAuthentication::resource_route( $resource ) ) {
+		// Resource indicator (RFC 8707): the URL of the REST route the token is
+		// for, such as an MCP server. The token will only be valid there. It's
+		// optional, because not every client sends one (e.g. Copilot Studio):
+		// without it, the token is valid for the whole REST API.
+		if ( '' !== $resource && null === BearerTokenAuthentication::resource_route( $resource ) ) {
 			$this->redirect_to_client(
 				$redirect_uri,
 				array(
@@ -173,7 +175,7 @@ final class AuthorizationController {
 	 * @param string                     $redirect_uri   Redirect URI.
 	 * @param string                     $state          State.
 	 * @param string                     $code_challenge PKCE code challenge.
-	 * @param string                     $resource_url   Resource (RFC 8707).
+	 * @param string                     $resource_url   Resource (RFC 8707), empty for the whole REST API.
 	 * @return void
 	 */
 	private function render_consent_screen( array $client, string $client_id, string $redirect_uri, string $state, string $code_challenge, string $resource_url ): void {
@@ -216,7 +218,7 @@ final class AuthorizationController {
 			<body style="font:16px sans-serif;max-width:32em;margin:4em auto;padding:0 1em;">
 			<h1>%1$s</h1>
 			<p>%2$s</p>
-			<p style="color:#666;font-size:14px;">%14$s <code>%15$s</code></p>
+			<p style="color:#666;font-size:14px;">%14$s %15$s</p>
 			<p style="color:#666;font-size:14px;">%10$s <code>%11$s</code></p>
 			%12$s
 			<form method="post">
@@ -244,7 +246,9 @@ final class AuthorizationController {
 			$notes, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
 			\esc_attr( $resource_url ),
 			\esc_html__( 'Access to', 'solvebeam-oauth-server' ),
-			\esc_html( (string) \wp_parse_url( $resource_url, \PHP_URL_PATH ) )
+			'' === $resource_url
+				? \esc_html__( 'the whole REST API', 'solvebeam-oauth-server' )
+				: '<code>' . \esc_html( (string) \wp_parse_url( $resource_url, \PHP_URL_PATH ) ) . '</code>'
 		);
 	}
 

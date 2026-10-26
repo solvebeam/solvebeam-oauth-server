@@ -84,7 +84,8 @@ final class Database {
 	 *   the validated copies that are used. For CIMD clients, the row doubles
 	 *   as cache of the metadata document until `metadata_expires_at`. `client_type`, `client_secret_hash` and `registration_type` = manual
 	 *   are for confidential clients added in the admin (not yet supported).
-	 * - grants: a user's approval of a client, for one resource (RFC 8707).
+	 * - grants: a user's approval of a client, for one resource (RFC 8707),
+	 *   or an empty resource for the whole REST API.
 	 *   `expires_at` follows the latest refresh token. `scope` is reserved for
 	 *   scopes (not yet supported).
 	 * - tokens: access and refresh tokens, stored as SHA-256 hash only.

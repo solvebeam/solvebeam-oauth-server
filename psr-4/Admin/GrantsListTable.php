@@ -181,6 +181,10 @@ final class GrantsListTable extends WP_List_Table {
 	 * @return string
 	 */
 	protected function column_resource( $item ): string {
+		if ( '' === $item['resource'] ) {
+			return \esc_html__( 'Whole REST API', 'solvebeam-oauth-server' );
+		}
+
 		return \sprintf(
 			'<span title="%s">%s</span>',
 			\esc_attr( $item['resource'] ),
