@@ -184,7 +184,7 @@ final class ClientsListTable extends WP_List_Table {
 	 * @return string
 	 */
 	private function grants_url( array $item ): string {
-		return AdminPage::url( AdminPage::GRANTS, array( 'client_id' => $item['client_id'] ) );
+		return AdminPage::url( 'solvebeam-oauth-connections', array( 'client_id' => $item['client_id'] ) );
 	}
 
 	/**
@@ -202,7 +202,7 @@ final class ClientsListTable extends WP_List_Table {
 			\esc_url(
 				\wp_nonce_url(
 					AdminPage::url(
-						AdminPage::CLIENTS,
+						'solvebeam-oauth-clients',
 						array(
 							'action' => $action,
 							'client' => $client_id,

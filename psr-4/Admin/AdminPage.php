@@ -26,26 +26,6 @@ use SolveBeam\WordPressOAuthServer\RegistrationType;
  */
 final class AdminPage {
 	/**
-	 * Page slug of the dashboard, also the top-level menu.
-	 */
-	public const DASHBOARD = 'solvebeam-oauth';
-
-	/**
-	 * Page slug of the connections.
-	 */
-	public const GRANTS = 'solvebeam-oauth-connections';
-
-	/**
-	 * Page slug of the clients.
-	 */
-	public const CLIENTS = 'solvebeam-oauth-clients';
-
-	/**
-	 * Capability required for the pages.
-	 */
-	private const CAPABILITY = 'manage_options';
-
-	/**
 	 * Construct.
 	 *
 	 * @param ClientRepository $clients Client repository.
@@ -70,6 +50,32 @@ final class AdminPage {
 	 */
 	public function setup(): void {
 		\add_action( 'admin_menu', $this->admin_menu( ... ) );
+
+		$plugin_file = \realpath( __DIR__ . '/../../solvebeam-oauth-server.php' );
+
+		if ( false !== $plugin_file ) {
+			\add_filter( 'plugin_action_links_' . \plugin_basename( $plugin_file ), $this->plugin_action_links( ... ) );
+		}
+	}
+
+	/**
+	 * Adds a link to the dashboard to the plugin's row on the plugins page.
+	 *
+	 * @param array<string, string> $links Action links.
+	 * @return array<string, string>
+	 */
+	private function plugin_action_links( array $links ): array {
+		if ( ! \current_user_can( 'manage_options' ) ) {
+			return $links;
+		}
+
+		$dashboard = \sprintf(
+			'<a href="%s">%s</a>',
+			\esc_url( self::url( 'solvebeam-oauth' ) ),
+			\esc_html__( 'Dashboard', 'solvebeam-oauth-server' )
+		);
+
+		return \array_merge( array( 'dashboard' => $dashboard ), $links );
 	}
 
 	/**
@@ -142,36 +148,36 @@ final class AdminPage {
 		\add_menu_page(
 			\__( 'Authorizations', 'solvebeam-oauth-server' ),
 			\__( 'Authorizations', 'solvebeam-oauth-server' ),
-			self::CAPABILITY,
-			self::DASHBOARD,
+			'manage_options',
+			'solvebeam-oauth',
 			$this->render_dashboard( ... ),
 			'dashicons-admin-network',
 			71
 		);
 
 		\add_submenu_page(
-			self::DASHBOARD,
+			'solvebeam-oauth',
 			\__( 'Dashboard', 'solvebeam-oauth-server' ),
 			\__( 'Dashboard', 'solvebeam-oauth-server' ),
-			self::CAPABILITY,
-			self::DASHBOARD
+			'manage_options',
+			'solvebeam-oauth'
 		);
 
 		$grants_hook = \add_submenu_page(
-			self::DASHBOARD,
+			'solvebeam-oauth',
 			\__( 'Connections', 'solvebeam-oauth-server' ),
 			\__( 'Connections', 'solvebeam-oauth-server' ),
-			self::CAPABILITY,
-			self::GRANTS,
+			'manage_options',
+			'solvebeam-oauth-connections',
 			$this->render_grants( ... )
 		);
 
 		$clients_hook = \add_submenu_page(
-			self::DASHBOARD,
+			'solvebeam-oauth',
 			\__( 'Clients', 'solvebeam-oauth-server' ),
 			\__( 'Clients', 'solvebeam-oauth-server' ),
-			self::CAPABILITY,
-			self::CLIENTS,
+			'manage_options',
+			'solvebeam-oauth-clients',
 			$this->render_clients( ... )
 		);
 
@@ -196,7 +202,7 @@ final class AdminPage {
 
 		$this->grants->revoke( $ids );
 
-		$this->redirect( self::GRANTS, 'revoked' );
+		$this->redirect( 'solvebeam-oauth-connections', 'revoked' );
 	}
 
 	/**
@@ -228,7 +234,7 @@ final class AdminPage {
 			}
 		}
 
-		$this->redirect( self::CLIENTS, $action );
+		$this->redirect( 'solvebeam-oauth-clients', $action );
 	}
 
 	/**
@@ -299,7 +305,8 @@ final class AdminPage {
 	}
 
 	/**
-	 * Dashboard page: totals, and the latest connections and clients.
+	 * Dashboard page: totals, the latest connections and clients, and the
+	 * REST API endpoints.
 	 *
 	 * @return void
 	 */
@@ -323,25 +330,25 @@ final class AdminPage {
 						/* translators: %s: number of connections */
 						\_n( '%s active connection', '%s active connections', $active['grants'], 'solvebeam-oauth-server' ),
 						$active['grants'],
-						self::url( self::GRANTS ),
+						self::url( 'solvebeam-oauth-connections' ),
 					),
 					array(
 						/* translators: %s: number of users */
 						\_n( '%s connected user', '%s connected users', $active['users'], 'solvebeam-oauth-server' ),
 						$active['users'],
-						self::url( self::GRANTS ),
+						self::url( 'solvebeam-oauth-connections' ),
 					),
 					array(
 						/* translators: %s: number of clients */
 						\_n( '%s active client', '%s active clients', $statuses[ ClientStatus::Active->value ] ?? 0, 'solvebeam-oauth-server' ),
 						$statuses[ ClientStatus::Active->value ] ?? 0,
-						self::url( self::CLIENTS ),
+						self::url( 'solvebeam-oauth-clients' ),
 					),
 					array(
 						/* translators: %s: number of clients */
 						\_n( '%s blocked client', '%s blocked clients', $statuses[ ClientStatus::Blocked->value ] ?? 0, 'solvebeam-oauth-server' ),
 						$statuses[ ClientStatus::Blocked->value ] ?? 0,
-						self::url( self::CLIENTS ),
+						self::url( 'solvebeam-oauth-clients' ),
 					),
 				);
 
@@ -379,13 +386,13 @@ final class AdminPage {
 							return array(
 								\sprintf(
 									'<a href="%s" title="%s">%s</a>',
-									\esc_url( self::url( self::GRANTS, array( 'client_id' => $item['client_id'] ) ) ),
+									\esc_url( self::url( 'solvebeam-oauth-connections', array( 'client_id' => $item['client_id'] ) ) ),
 									\esc_attr( $item['client_id'] ),
 									\esc_html( $item['client_name'] ?? \__( 'Unknown client', 'solvebeam-oauth-server' ) )
 								),
 								false === $user ? \esc_html__( 'Deleted user', 'solvebeam-oauth-server' ) : \sprintf(
 									'<a href="%s">%s</a>',
-									\esc_url( self::url( self::GRANTS, array( 'user_id' => $user->ID ) ) ),
+									\esc_url( self::url( 'solvebeam-oauth-connections', array( 'user_id' => $user->ID ) ) ),
 									\esc_html( $user->display_name )
 								),
 								\esc_html( self::format_date( $item['created_at'] ) ),
@@ -397,7 +404,7 @@ final class AdminPage {
 					)
 				);
 
-				\printf( '<p><a href="%s">%s</a></p>', \esc_url( self::url( self::GRANTS ) ), \esc_html__( 'View all connections', 'solvebeam-oauth-server' ) );
+				\printf( '<p><a href="%s">%s</a></p>', \esc_url( self::url( 'solvebeam-oauth-connections' ) ), \esc_html__( 'View all connections', 'solvebeam-oauth-server' ) );
 			}
 		);
 
@@ -422,7 +429,7 @@ final class AdminPage {
 						fn( array $item ): array => array(
 							\sprintf(
 								'<a href="%s" title="%s">%s</a>',
-								\esc_url( self::url( self::GRANTS, array( 'client_id' => $item['client_id'] ) ) ),
+								\esc_url( self::url( 'solvebeam-oauth-connections', array( 'client_id' => $item['client_id'] ) ) ),
 								\esc_attr( $item['client_id'] ),
 								\esc_html( $item['client_name'] )
 							),
@@ -435,7 +442,83 @@ final class AdminPage {
 					)
 				);
 
-				\printf( '<p><a href="%s">%s</a></p>', \esc_url( self::url( self::CLIENTS ) ), \esc_html__( 'View all clients', 'solvebeam-oauth-server' ) );
+				\printf( '<p><a href="%s">%s</a></p>', \esc_url( self::url( 'solvebeam-oauth-clients' ) ), \esc_html__( 'View all clients', 'solvebeam-oauth-server' ) );
+			}
+		);
+
+		$this->render_postbox(
+			\__( 'REST API endpoints', 'solvebeam-oauth-server' ),
+			function (): void {
+				// Only GET endpoints without required parameters get a link; the
+				// others would answer a browser with an error.
+				$endpoints = array(
+					array(
+						'/.well-known/oauth-authorization-server',
+						'GET',
+						true,
+						\__( 'Authorization server metadata (RFC 8414): the issuer and the URLs of the other endpoints.', 'solvebeam-oauth-server' ),
+					),
+					array(
+						'/.well-known/openid-configuration',
+						'GET',
+						true,
+						\__( 'The same metadata at the OpenID Connect path, which MCP clients also try.', 'solvebeam-oauth-server' ),
+					),
+					array(
+						'/oauth-protected-resource/{route}',
+						'GET',
+						false,
+						\__( 'Protected resource metadata (RFC 9728) of a REST route, such as an MCP endpoint. Its 401 response points here.', 'solvebeam-oauth-server' ),
+					),
+					array(
+						'/register',
+						'POST',
+						false,
+						\__( 'Dynamic client registration (RFC 7591).', 'solvebeam-oauth-server' ),
+					),
+					array(
+						'/authorize',
+						'GET, POST',
+						false,
+						\__( 'Authorization: the screen where the user allows or denies a client.', 'solvebeam-oauth-server' ),
+					),
+					array(
+						'/token',
+						'POST',
+						false,
+						\__( 'Exchanges an authorization code or refresh token for an access token.', 'solvebeam-oauth-server' ),
+					),
+					array(
+						'/jwks',
+						'GET',
+						true,
+						\__( 'JSON Web Key Set, empty: no ID tokens are issued.', 'solvebeam-oauth-server' ),
+					),
+				);
+
+				$this->render_table(
+					array(
+						\__( 'Endpoint', 'solvebeam-oauth-server' ),
+						\__( 'Method', 'solvebeam-oauth-server' ),
+						\__( 'Description', 'solvebeam-oauth-server' ),
+					),
+					\array_map(
+						function ( array $endpoint ): array {
+							list( $route, $methods, $linked, $description ) = $endpoint;
+
+							$url = \rest_url( 'solvebeam-oauth/v1' . $route );
+
+							return array(
+								$linked
+									? \sprintf( '<a href="%s"><code>%s</code></a>', \esc_url( $url ), \esc_html( $url ) )
+									: \sprintf( '<code>%s</code>', \esc_html( $url ) ),
+								\esc_html( $methods ),
+								\esc_html( $description ),
+							);
+						},
+						$endpoints
+					)
+				);
 			}
 		);
 
@@ -506,7 +589,7 @@ final class AdminPage {
 		echo '<h1 class="wp-heading-inline">' . \esc_html__( 'Connections', 'solvebeam-oauth-server' ) . '</h1>';
 
 		if ( ! empty( $filters ) ) {
-			\printf( ' <a href="%s" class="page-title-action">%s</a>', \esc_url( self::url( self::GRANTS ) ), \esc_html__( 'Show all', 'solvebeam-oauth-server' ) );
+			\printf( ' <a href="%s" class="page-title-action">%s</a>', \esc_url( self::url( 'solvebeam-oauth-connections' ) ), \esc_html__( 'Show all', 'solvebeam-oauth-server' ) );
 		}
 
 		echo '<hr class="wp-header-end">';

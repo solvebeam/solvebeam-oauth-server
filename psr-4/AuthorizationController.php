@@ -55,7 +55,7 @@ final class AuthorizationController {
 	 */
 	private function register_routes(): void {
 		\register_rest_route(
-			Plugin::OAUTH_NAMESPACE,
+			'solvebeam-oauth/v1',
 			'/authorize',
 			array(
 				'methods'             => array( 'GET', 'POST' ),
@@ -116,7 +116,7 @@ final class AuthorizationController {
 		if ( ! \is_user_logged_in() ) {
 			// Not auth_redirect(): it checks the admin-path cookie, which the
 			// browser doesn't send to /wp-json/, causing a login loop.
-			$return_url = \add_query_arg( \array_map( 'rawurlencode', $request->get_query_params() ), \rest_url( Plugin::OAUTH_NAMESPACE . '/authorize' ) );
+			$return_url = \add_query_arg( \array_map( 'rawurlencode', $request->get_query_params() ), \rest_url( 'solvebeam-oauth/v1/authorize' ) );
 
 			\wp_safe_redirect( \wp_login_url( $return_url ) );
 			exit;

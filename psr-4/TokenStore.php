@@ -29,27 +29,17 @@ final class TokenStore {
 	/**
 	 * Access token lifetime in seconds.
 	 */
-	public const ACCESS_TOKEN_TTL = \HOUR_IN_SECONDS;
+	private const ACCESS_TOKEN_TTL = \HOUR_IN_SECONDS;
 
 	/**
 	 * Refresh token lifetime in seconds.
 	 */
-	public const REFRESH_TOKEN_TTL = 30 * \DAY_IN_SECONDS;
+	private const REFRESH_TOKEN_TTL = 30 * \DAY_IN_SECONDS;
 
 	/**
 	 * Authorization code lifetime in seconds.
 	 */
-	public const AUTH_CODE_TTL = 2 * \MINUTE_IN_SECONDS;
-
-	/**
-	 * Access token prefix.
-	 */
-	public const ACCESS_TOKEN_PREFIX = 'solvebeam_oauth_access_token_';
-
-	/**
-	 * Refresh token prefix.
-	 */
-	public const REFRESH_TOKEN_PREFIX = 'solvebeam_oauth_refresh_token_';
+	private const AUTH_CODE_TTL = 2 * \MINUTE_IN_SECONDS;
 
 	/**
 	 * Construct.
@@ -151,8 +141,8 @@ final class TokenStore {
 	 * @return array{access_token: string, token_type: string, expires_in: int, refresh_token: string}
 	 */
 	public function issue( int $grant_id ): array {
-		$access_token  = self::ACCESS_TOKEN_PREFIX . self::random_token();
-		$refresh_token = self::REFRESH_TOKEN_PREFIX . self::random_token();
+		$access_token  = 'solvebeam_oauth_access_token_' . self::random_token();
+		$refresh_token = 'solvebeam_oauth_refresh_token_' . self::random_token();
 
 		$this->insert( $grant_id, 'access', $access_token, self::ACCESS_TOKEN_TTL );
 		$this->insert( $grant_id, 'refresh', $refresh_token, self::REFRESH_TOKEN_TTL );
@@ -188,7 +178,7 @@ final class TokenStore {
 	private function find_grant( string $token, string $type ): ?array {
 		global $wpdb;
 
-		$prefix = 'access' === $type ? self::ACCESS_TOKEN_PREFIX : self::REFRESH_TOKEN_PREFIX;
+		$prefix = 'access' === $type ? 'solvebeam_oauth_access_token_' : 'solvebeam_oauth_refresh_token_';
 
 		if ( ! \str_starts_with( $token, $prefix ) ) {
 			return null;

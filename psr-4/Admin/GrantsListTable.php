@@ -132,7 +132,7 @@ final class GrantsListTable extends WP_List_Table {
 				\esc_url(
 					\wp_nonce_url(
 						AdminPage::url(
-							AdminPage::GRANTS,
+							'solvebeam-oauth-connections',
 							array(
 								'action' => 'revoke',
 								'grant'  => $item['id'],
@@ -147,7 +147,7 @@ final class GrantsListTable extends WP_List_Table {
 
 		return \sprintf(
 			'<strong><a href="%s" title="%s">%s</a></strong>%s',
-			\esc_url( AdminPage::url( AdminPage::GRANTS, array( 'client_id' => $item['client_id'] ) ) ),
+			\esc_url( AdminPage::url( 'solvebeam-oauth-connections', array( 'client_id' => $item['client_id'] ) ) ),
 			\esc_attr( $item['client_id'] ),
 			\esc_html( $item['client_name'] ?? \__( 'Unknown client', 'solvebeam-oauth-server' ) ),
 			$this->row_actions( $actions )
@@ -169,7 +169,7 @@ final class GrantsListTable extends WP_List_Table {
 
 		return \sprintf(
 			'<a href="%s">%s</a>',
-			\esc_url( AdminPage::url( AdminPage::GRANTS, array( 'user_id' => $user->ID ) ) ),
+			\esc_url( AdminPage::url( 'solvebeam-oauth-connections', array( 'user_id' => $user->ID ) ) ),
 			\esc_html( $user->display_name )
 		);
 	}

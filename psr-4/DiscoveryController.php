@@ -49,7 +49,7 @@ final class DiscoveryController {
 	 * @return string
 	 */
 	private function issuer(): string {
-		return \untrailingslashit( \rest_url( Plugin::OAUTH_NAMESPACE ) );
+		return \untrailingslashit( \rest_url( 'solvebeam-oauth/v1' ) );
 	}
 
 	/**
@@ -59,7 +59,7 @@ final class DiscoveryController {
 	 */
 	private function register_routes(): void {
 		\register_rest_route(
-			Plugin::OAUTH_NAMESPACE,
+			'solvebeam-oauth/v1',
 			'/oauth-protected-resource(?P<resource>/.+)',
 			array(
 				'methods'             => 'GET',
@@ -69,7 +69,7 @@ final class DiscoveryController {
 		);
 
 		\register_rest_route(
-			Plugin::OAUTH_NAMESPACE,
+			'solvebeam-oauth/v1',
 			'/.well-known/oauth-authorization-server',
 			array(
 				'methods'             => 'GET',
@@ -79,7 +79,7 @@ final class DiscoveryController {
 		);
 
 		\register_rest_route(
-			Plugin::OAUTH_NAMESPACE,
+			'solvebeam-oauth/v1',
 			'/.well-known/openid-configuration',
 			array(
 				'methods'             => 'GET',
@@ -89,7 +89,7 @@ final class DiscoveryController {
 		);
 
 		\register_rest_route(
-			Plugin::OAUTH_NAMESPACE,
+			'solvebeam-oauth/v1',
 			'/jwks',
 			array(
 				'methods'             => 'GET',
@@ -132,9 +132,9 @@ final class DiscoveryController {
 		return new WP_REST_Response(
 			array(
 				'issuer'                                => $this->issuer(),
-				'authorization_endpoint'                => \rest_url( Plugin::OAUTH_NAMESPACE . '/authorize' ),
-				'token_endpoint'                        => \rest_url( Plugin::OAUTH_NAMESPACE . '/token' ),
-				'registration_endpoint'                 => \rest_url( Plugin::OAUTH_NAMESPACE . '/register' ),
+				'authorization_endpoint'                => \rest_url( 'solvebeam-oauth/v1/authorize' ),
+				'token_endpoint'                        => \rest_url( 'solvebeam-oauth/v1/token' ),
+				'registration_endpoint'                 => \rest_url( 'solvebeam-oauth/v1/register' ),
 				'response_types_supported'              => array( 'code' ),
 				'grant_types_supported'                 => array( 'authorization_code', 'refresh_token' ),
 				'code_challenge_methods_supported'      => array( 'S256' ),
@@ -142,7 +142,7 @@ final class DiscoveryController {
 				'client_id_metadata_document_supported' => true,
 				// Required by OIDC discovery schema validation in MCP clients. We never
 				// issue ID tokens (no `openid` scope), so the key set stays empty.
-				'jwks_uri'                              => \rest_url( Plugin::OAUTH_NAMESPACE . '/jwks' ),
+				'jwks_uri'                              => \rest_url( 'solvebeam-oauth/v1/jwks' ),
 				'subject_types_supported'               => array( 'public' ),
 				'id_token_signing_alg_values_supported' => array( 'RS256' ),
 			)

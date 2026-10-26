@@ -43,6 +43,6 @@ if ( ! \defined( 'ABSPATH' ) ) {
 \register_deactivation_hook(
 	__FILE__,
 	static function (): void {
-		\wp_clear_scheduled_hook( Database::CLEANUP_HOOK );
+		\wp_clear_scheduled_hook( 'solvebeam_oauth_cleanup' );
 	}
 );

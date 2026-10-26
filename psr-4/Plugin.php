@@ -19,12 +19,6 @@ namespace SolveBeam\WordPressOAuthServer;
  */
 final class Plugin {
 	/**
-	 * REST namespace for the OAuth endpoints, including discovery. This is
-	 * also the issuer, see DiscoveryController::issuer().
-	 */
-	public const OAUTH_NAMESPACE = 'solvebeam-oauth/v1';
-
-	/**
 	 * Instance.
 	 *
 	 * @var self|null

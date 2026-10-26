@@ -26,16 +26,6 @@ final class Database {
 	private const VERSION = '1';
 
 	/**
-	 * Option that holds the installed schema version.
-	 */
-	private const VERSION_OPTION = 'solvebeam_oauth_database_version';
-
-	/**
-	 * Daily cleanup cron hook.
-	 */
-	public const CLEANUP_HOOK = 'solvebeam_oauth_cleanup';
-
-	/**
 	 * Table name, e.g. `wp_solvebeam_oauth_clients`.
 	 *
 	 * @param string $name Table name without prefixes: clients, grants or tokens.
@@ -59,7 +49,7 @@ final class Database {
 		\add_action( 'init', $this->schedule_cleanup( ... ) );
 
 		\add_action(
-			self::CLEANUP_HOOK,
+			'solvebeam_oauth_cleanup',
 			function () use ( $tokens, $grants ): void {
 				$tokens->delete_expired();
 				$grants->delete_stale();
@@ -73,7 +63,7 @@ final class Database {
 	 * @return void
 	 */
 	private function maybe_upgrade(): void {
-		if ( self::VERSION === \get_option( self::VERSION_OPTION ) ) {
+		if ( self::VERSION === \get_option( 'solvebeam_oauth_database_version' ) ) {
 			return;
 		}
 
@@ -81,7 +71,7 @@ final class Database {
 
 		\dbDelta( $this->schema() );
 
-		\update_option( self::VERSION_OPTION, self::VERSION );
+		\update_option( 'solvebeam_oauth_database_version', self::VERSION );
 	}
 
 	/**
@@ -161,8 +151,8 @@ final class Database {
 	 * @return void
 	 */
 	private function schedule_cleanup(): void {
-		if ( ! \wp_next_scheduled( self::CLEANUP_HOOK ) ) {
-			\wp_schedule_event( \time(), 'daily', self::CLEANUP_HOOK );
+		if ( ! \wp_next_scheduled( 'solvebeam_oauth_cleanup' ) ) {
+			\wp_schedule_event( \time(), 'daily', 'solvebeam_oauth_cleanup' );
 		}
 	}
 }

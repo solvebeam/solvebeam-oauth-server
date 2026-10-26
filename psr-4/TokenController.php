@@ -56,7 +56,7 @@ final class TokenController {
 	 */
 	private function register_routes(): void {
 		\register_rest_route(
-			Plugin::OAUTH_NAMESPACE,
+			'solvebeam-oauth/v1',
 			'/token',
 			array(
 				'methods'             => 'POST',

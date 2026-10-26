@@ -97,7 +97,7 @@ final class BearerTokenAuthentication {
 	 * @return string
 	 */
 	public static function resource_metadata_url( string $route ): string {
-		return \rest_url( Plugin::OAUTH_NAMESPACE . '/oauth-protected-resource/' . \ltrim( $route, '/' ) );
+		return \rest_url( 'solvebeam-oauth/v1/oauth-protected-resource/' . \ltrim( $route, '/' ) );
 	}
 
 	/**
@@ -226,7 +226,7 @@ final class BearerTokenAuthentication {
 		// Some Apache/CGI setups only expose the header as REDIRECT_HTTP_AUTHORIZATION.
 		$header = \sanitize_text_field( \wp_unslash( $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '' ) );
 
-		if ( ! \preg_match( '/^Bearer\s+(\S+)$/i', $header, $matches ) || ! \str_starts_with( $matches[1], TokenStore::ACCESS_TOKEN_PREFIX ) ) {
+		if ( ! \preg_match( '/^Bearer\s+(\S+)$/i', $header, $matches ) || ! \str_starts_with( $matches[1], 'solvebeam_oauth_access_token_' ) ) {
 			return null;
 		}
 
