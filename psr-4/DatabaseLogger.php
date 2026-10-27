@@ -25,8 +25,7 @@ use Throwable;
  * Messages are stored with their {placeholders}; interpolate() fills them in
  * on display. All entries of one HTTP request share a request ID.
  *
- * Context values under sensitive keys (codes, tokens, passwords) are redacted
- * and long strings are truncated, whoever logs them.
+ * Long context strings are truncated, whoever logs them.
  *
  * @phpstan-type LogRow array{id: string, created_at: string, level: string, message: string, context: string|null, request_id: string}
  */
@@ -64,36 +63,6 @@ final class DatabaseLogger extends AbstractLogger {
 	}
 
 	/**
-	 * Keys whose values are never stored: authorization codes, PKCE verifiers,
-	 * tokens, secrets, passwords and nonces.
-	 *
-	 * @param string $key Key.
-	 * @return bool
-	 */
-	public static function is_sensitive( string $key ): bool {
-		return \in_array(
-			\strtolower( $key ),
-			array( 'code', 'code_verifier', 'access_token', 'refresh_token', 'client_secret', 'password', 'pwd', '_wpnonce', 'solvebeam_oauth_nonce' ),
-			true
-		);
-	}
-
-	/**
-	 * Redacts the sensitive parameters of a query string, or of the query of a
-	 * URL.
-	 *
-	 * @param string $url URL or query string.
-	 * @return string
-	 */
-	public static function redact_query( string $url ): string {
-		return (string) \preg_replace_callback(
-			'/(^|[?&])([^=&#?]+)=([^&#]*)/',
-			fn( array $m ) => $m[1] . $m[2] . '=' . ( self::is_sensitive( \urldecode( $m[2] ) ) ? '[redacted]' : $m[3] ),
-			$url
-		);
-	}
-
-	/**
 	 * Logs with an arbitrary level.
 	 *
 	 * The parameters are untyped and the return type is void, so this
@@ -127,8 +96,8 @@ final class DatabaseLogger extends AbstractLogger {
 
 	/**
 	 * Context value as JSON-safe data: exceptions as class, message and
-	 * location, other objects as string or class name, sensitive keys redacted
-	 * and long strings truncated.
+	 * location, other objects as string or class name and long strings
+	 * truncated.
 	 *
 	 * @param mixed $value Value.
 	 * @param int   $depth Depth.
@@ -166,7 +135,7 @@ final class DatabaseLogger extends AbstractLogger {
 		$result = array();
 
 		foreach ( $value as $key => $item ) {
-			$result[ $key ] = \is_string( $key ) && self::is_sensitive( $key ) && '' !== $item ? '[redacted]' : $this->normalize( $item, $depth + 1 );
+			$result[ $key ] = $this->normalize( $item, $depth + 1 );
 		}
 
 		return $result;

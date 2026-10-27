@@ -112,7 +112,7 @@ final class RequestLogger {
 			'method'           => $method,
 			'path'             => $path,
 			'status'           => $status,
-			'url'              => DatabaseLogger::redact_query( $uri ),
+			'url'              => $uri,
 			'rest_route'       => $rest_route,
 			'ip'               => \sanitize_text_field( \wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) ),
 			'user_agent'       => $this->request_header( 'User-Agent' ),
@@ -121,29 +121,10 @@ final class RequestLogger {
 			'request_headers'  => $this->request_headers(),
 			'request_body'     => 'POST' === $method ? $this->request_body() : null,
 			'response_headers' => $headers,
-			'response_error'   => $status >= 400 ? $this->rest_error() : null,
+			'response_error'   => $status >= 400 ? $this->rest_data : null,
 		);
 
 		$this->logger->log( $level, '{method} {path} {status}', \array_filter( $context, fn( $value ) => null !== $value && '' !== $value && array() !== $value ) );
-	}
-
-	/**
-	 * Error of the REST response. A WP_Error's `code` is renamed, so the logger
-	 * doesn't take it for an authorization code and redact it.
-	 *
-	 * @return mixed
-	 */
-	private function rest_error(): mixed {
-		$data = $this->rest_data;
-
-		if ( \is_array( $data ) && isset( $data['code'], $data['message'] ) ) {
-			return array(
-				'error_code' => $data['code'],
-				'message'    => $data['message'],
-			);
-		}
-
-		return $data;
 	}
 
 	/**
@@ -167,44 +148,31 @@ final class RequestLogger {
 	/**
 	 * The request headers that help to debug discovery and authorization:
 	 * what the client accepts and sends, and where it comes from through a
-	 * proxy or CDN. Of the Authorization header only the scheme, and whether
-	 * the token is one of ours.
+	 * proxy or CDN.
 	 *
 	 * @return array<string, string>
 	 */
 	private function request_headers(): array {
 		$headers = array();
 
-		foreach ( array( 'Accept', 'Content-Type', 'Origin', 'Referer', 'MCP-Protocol-Version', 'X-Forwarded-For', 'X-Forwarded-Proto', 'CF-Connecting-IP', 'CF-IPCountry', 'CF-Ray' ) as $name ) {
+		foreach ( array( 'Accept', 'Authorization', 'Content-Type', 'Origin', 'Referer', 'MCP-Protocol-Version', 'X-Forwarded-For', 'X-Forwarded-Proto', 'CF-Connecting-IP', 'CF-IPCountry', 'CF-Ray' ) as $name ) {
 			$value = $this->request_header( $name );
 
 			if ( '' !== $value ) {
-				$headers[ $name ] = 'Referer' === $name ? DatabaseLogger::redact_query( $value ) : $value;
+				$headers[ $name ] = $value;
 			}
-		}
-
-		$authorization = $this->request_header( 'Authorization' );
-
-		if ( '' !== $authorization ) {
-			$scheme = \strtok( $authorization, ' ' );
-			$token  = (string) \substr( $authorization, \strlen( (string) $scheme ) + 1 );
-
-			$headers['Authorization'] = \str_starts_with( $token, 'solvebeam_oauth_access_token_' )
-				? $scheme . ' solvebeam_oauth_access_token_[redacted]'
-				: $scheme . ' [redacted]';
 		}
 
 		return $headers;
 	}
 
 	/**
-	 * Request body: form parameters, or a JSON body (/register), with
-	 * sensitive values redacted by the logger.
+	 * Request body: form parameters, or a JSON body (/register).
 	 *
 	 * @return mixed
 	 */
 	private function request_body(): mixed {
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only logged, with sensitive values redacted.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only logged.
 		if ( ! empty( $_POST ) ) {
 			return \map_deep( \wp_unslash( $_POST ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		}
@@ -233,7 +201,7 @@ final class RequestLogger {
 			list( $name, $value ) = \array_map( 'trim', \explode( ':', $header, 2 ) + array( '', '' ) );
 
 			if ( \in_array( \strtolower( $name ), array( 'location', 'www-authenticate', 'content-type' ), true ) ) {
-				$headers[ $name ] = 'location' === \strtolower( $name ) ? DatabaseLogger::redact_query( $value ) : $value;
+				$headers[ $name ] = $value;
 			}
 		}
 

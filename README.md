@@ -82,12 +82,12 @@ Dutch translations are included in `languages/`.
 
 A [PSR-3](https://www.php-fig.org/psr/psr-3/) logger (`DatabaseLogger`, using `psr/log` 1, 2 or 3) writes to the log table. It's always on:
 
-- **One entry per request** that reaches WordPress and has to do with OAuth: every `/.well-known/…` URL (also the discovery probes in the site root), every request to `/wp-json/solvebeam-oauth/v1/…`, and REST requests answered with a `401` or sent with a bearer token. It holds the method, URL, status, IP, user agent, a few request headers (`Accept`, `Content-Type`, `Origin`, `MCP-Protocol-Version`, `CF-Ray`, `X-Forwarded-For`, …), the request body, the `Location` and `WWW-Authenticate` response headers and the error. Level: `info`, `warning` for 4xx, `error` for 5xx.
+- **One entry per request** that reaches WordPress and has to do with OAuth: every `/.well-known/…` URL (also the discovery probes in the site root), every request to `/wp-json/solvebeam-oauth/v1/…`, and REST requests answered with a `401` or sent with a bearer token. It holds the method, URL, status, IP, user agent, a few request headers (`Accept`, `Authorization`, `Content-Type`, `Origin`, `MCP-Protocol-Version`, `CF-Ray`, `X-Forwarded-For`, …), the request body, the `Location` and `WWW-Authenticate` response headers and the error. Level: `info`, `warning` for 4xx, `error` for 5xx.
 - **Why a request was refused:** an unknown client or redirect URI, a failed PKCE check, a client metadata document that can't be fetched, an access token for another resource, and so on.
 
-Tokens are never logged, only a fingerprint: the first 12 characters of their SHA-256 hash. The log entry of a refused token names it, so you can search the log for the `/token` response that issued it, or find out it was never issued here.
+Token diagnostics name a token by its fingerprint: the first 12 characters of its SHA-256 hash. The log entry of a refused token names it, so you can search the log for the `/token` response that issued it, or find out it was never issued here.
 
-Authorization codes, PKCE verifiers, tokens, secrets, passwords and nonces are replaced by `[redacted]`, in query strings, request bodies and `Location` headers too. All entries of one request share a request ID.
+All entries of one request share a request ID.
 
 ### Troubleshooting a client
 
