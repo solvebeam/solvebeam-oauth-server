@@ -84,8 +84,9 @@ final class Database {
 	 *   `metadata` holds the client's full metadata as JSON: the DCR request or
 	 *   the CIMD document, unsanitized. `client_name` and `redirect_uris` are
 	 *   the validated copies that are used. For CIMD clients, the row doubles
-	 *   as cache of the metadata document until `metadata_expires_at`. `client_type`, `client_secret_hash` and `registration_type` = manual
-	 *   are for confidential clients added in the admin (not yet supported).
+	 *   as cache of the metadata document until `metadata_expires_at`. `client_type` is confidential for DCR clients
+	 *   with only https redirect URIs; `client_secret_hash` is the SHA-256
+	 *   hash of their secret.
 	 * - grants: a user's approval of a client, for one resource (RFC 8707),
 	 *   or an empty resource for the whole REST API.
 	 *   `expires_at` follows the latest refresh token. `scope` is reserved for

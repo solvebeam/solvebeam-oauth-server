@@ -77,7 +77,7 @@ final class ClientRepository {
 	 * (a new name or redirect URI).
 	 *
 	 * @param string                                                                                                         $client_id Client ID, the URL of the metadata document.
-	 * @param array{client_id: string, client_name: string, redirect_uris: string, metadata: string|null, status: string, metadata_expires_at: string|null}|null $row       Stored row, if approved before.
+	 * @param array{client_id: string, client_name: string, redirect_uris: string, metadata: string|null, client_type: string, client_secret_hash: string|null, status: string, metadata_expires_at: string|null}|null $row       Stored row, if approved before.
 	 * @return Client|null
 	 */
 	private function get_metadata_document_client( string $client_id, ?array $row ): ?array {
@@ -112,13 +112,13 @@ final class ClientRepository {
 	 * Find the stored row of a client.
 	 *
 	 * @param string $client_id Client ID.
-	 * @return array{client_id: string, client_name: string, redirect_uris: string, metadata: string|null, status: string, metadata_expires_at: string|null}|null
+	 * @return array{client_id: string, client_name: string, redirect_uris: string, metadata: string|null, client_type: string, client_secret_hash: string|null, status: string, metadata_expires_at: string|null}|null
 	 */
 	public function find( string $client_id ): ?array {
 		global $wpdb;
 
 		$row = $wpdb->get_row(
-			$wpdb->prepare( 'SELECT client_id, client_name, redirect_uris, metadata, status, metadata_expires_at FROM %i WHERE client_id = %s', Database::table( 'clients' ), $client_id ),
+			$wpdb->prepare( 'SELECT client_id, client_name, redirect_uris, metadata, client_type, client_secret_hash, status, metadata_expires_at FROM %i WHERE client_id = %s', Database::table( 'clients' ), $client_id ),
 			\ARRAY_A
 		);
 
@@ -126,16 +126,48 @@ final class ClientRepository {
 	}
 
 	/**
+	 * Whether a client authenticates at the token endpoint: a confidential
+	 * client with its secret, a public client (and any client that isn't
+	 * stored, such as a CIMD client) without one.
+	 *
+	 * @param string $client_id     Client ID.
+	 * @param string $client_secret Client secret, empty if none was sent.
+	 * @return bool
+	 */
+	public function authenticate( string $client_id, string $client_secret ): bool {
+		$row = $this->find( $client_id );
+
+		if ( null === $row || 'confidential' !== $row['client_type'] ) {
+			return true;
+		}
+
+		return '' !== $client_secret && \hash_equals( (string) $row['client_secret_hash'], $this->hash_secret( $client_secret ) );
+	}
+
+	/**
+	 * Client secrets are random, like tokens, so a plain SHA-256 suffices
+	 * (no password hash).
+	 *
+	 * @param string $client_secret Client secret.
+	 * @return string
+	 */
+	private function hash_secret( string $client_secret ): string {
+		return \hash( 'sha256', $client_secret );
+	}
+
+	/**
 	 * Save a client: insert, or update name and redirect URIs. For a CIMD
 	 * client, also when its metadata document, fetched during this request,
-	 * expires.
+	 * expires. A client secret makes a new client confidential; it's stored
+	 * as hash only.
 	 *
 	 * @param string           $client_id         Client ID.
 	 * @param Client           $client            Client.
 	 * @param RegistrationType $registration_type Registration type.
+	 * @param string|null      $client_secret     Client secret of a new confidential client.
 	 * @return void
 	 */
-	public function save( string $client_id, array $client, RegistrationType $registration_type ): void {
+	public function save( string $client_id, array $client, RegistrationType $registration_type, ?string $client_secret = null ): void {
 		global $wpdb;
 
 		$data = array(
@@ -156,6 +188,11 @@ final class ClientRepository {
 			$wpdb->update( Database::table( 'clients' ), $data, array( 'client_id' => $client_id ) );
 
 			return;
+		}
+
+		if ( null !== $client_secret ) {
+			$data['client_type']        = 'confidential';
+			$data['client_secret_hash'] = $this->hash_secret( $client_secret );
 		}
 
 		$wpdb->insert(

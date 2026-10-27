@@ -115,27 +115,44 @@ final class RegistrationController {
 			'metadata'      => $body,
 		);
 
-		$this->clients->save( $client_id, $client, RegistrationType::Dcr );
+		// A client that only redirects to https is a web app that can keep a
+		// secret, so it gets one, whatever token_endpoint_auth_method it asked
+		// for (the server may choose, RFC 7591 §3.2.1). Copilot Studio asks for
+		// none, but only refreshes tokens with a secret. Loopback clients are
+		// native apps (RFC 8252) and stay public.
+		$is_confidential = array() === \array_filter( $redirect_uris, fn( string $uri ) => 'https' !== \wp_parse_url( $uri, \PHP_URL_SCHEME ) );
+		$client_secret   = $is_confidential ? 'solvebeam_oauth_client_secret_' . TokenStore::random_token() : null;
+
+		$this->clients->save( $client_id, $client, RegistrationType::Dcr, $client_secret );
 
 		$this->logger->info(
 			'Registered client {client_name} as {client_id}.',
 			array(
 				'client_id'     => $client_id,
 				'client_name'   => $client_name,
+				'client_type'   => $is_confidential ? 'confidential' : 'public',
 				'redirect_uris' => $redirect_uris,
 			)
 		);
 
-		return new WP_REST_Response(
-			array(
-				'client_id'                  => $client_id,
-				'client_name'                => $client['client_name'],
-				'redirect_uris'              => $client['redirect_uris'],
-				'grant_types'                => array( 'authorization_code', 'refresh_token' ),
-				'response_types'             => array( 'code' ),
-				'token_endpoint_auth_method' => 'none',
-			),
-			201
+		$response = array(
+			'client_id'                  => $client_id,
+			'client_name'                => $client['client_name'],
+			'redirect_uris'              => $client['redirect_uris'],
+			'grant_types'                => array( 'authorization_code', 'refresh_token' ),
+			'response_types'             => array( 'code' ),
+			'token_endpoint_auth_method' => 'none',
 		);
+
+		if ( null !== $client_secret ) {
+			$response['token_endpoint_auth_method'] = 'client_secret_post';
+			$response['client_secret']              = $client_secret;
+			$response['client_secret_expires_at']   = 0;
+		}
+
+		$rest_response = new WP_REST_Response( $response, 201 );
+		$rest_response->header( 'Cache-Control', 'no-store' );
+
+		return $rest_response;
 	}
 }

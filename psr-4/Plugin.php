@@ -55,7 +55,7 @@ final class Plugin {
 		( new DiscoveryController() )->setup();
 		( new RegistrationController( $clients, $log ) )->setup();
 		( new AuthorizationController( $clients, $tokens, $log ) )->setup();
-		( new TokenController( $tokens, $grants, $log ) )->setup();
+		( new TokenController( $clients, $tokens, $grants, $log ) )->setup();
 
 		$self_check = new SelfCheck();
 

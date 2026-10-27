@@ -26,11 +26,16 @@ final class TokenController {
 	/**
 	 * Construct.
 	 *
-	 * @param TokenStore      $tokens Token store.
-	 * @param GrantRepository $grants Grant repository.
-	 * @param LoggerInterface $logger Logger.
+	 * @param ClientRepository $clients Client repository.
+	 * @param TokenStore       $tokens  Token store.
+	 * @param GrantRepository  $grants  Grant repository.
+	 * @param LoggerInterface  $logger  Logger.
 	 */
 	public function __construct(
+		/**
+		 * Client repository.
+		 */
+		private readonly ClientRepository $clients,
 		/**
 		 * Token store.
 		 */
@@ -82,6 +87,15 @@ final class TokenController {
 		$params     = $request->get_params();
 		$grant_type = $params['grant_type'] ?? '';
 		$client_id  = (string) ( $params['client_id'] ?? '' );
+
+		// Before anything is used up, such as the authorization code. Only
+		// client_secret_post: core's application passwords claim every Basic
+		// Authorization header on REST requests, and refuse an unknown username.
+		$client_secret = (string) ( $params['client_secret'] ?? '' );
+
+		if ( ! $this->clients->authenticate( $client_id, $client_secret ) ) {
+			return $this->error( 'invalid_client', '' === $client_secret ? 'the client is confidential, but client_secret is missing' : 'the client_secret is wrong', $client_id, 401 );
+		}
 
 		if ( 'authorization_code' === $grant_type ) {
 			$data = $this->tokens->consume_code( (string) ( $params['code'] ?? '' ) );
@@ -194,9 +208,10 @@ final class TokenController {
 	 * @param string $error     OAuth error code.
 	 * @param string $reason    Reason, for the log.
 	 * @param string $client_id Client ID.
+	 * @param int    $status    HTTP status: 401 for invalid_client (RFC 6749 §5.2), otherwise 400.
 	 * @return WP_REST_Response
 	 */
-	private function error( string $error, string $reason, string $client_id ): WP_REST_Response {
+	private function error( string $error, string $reason, string $client_id, int $status = 400 ): WP_REST_Response {
 		$this->logger->notice(
 			'Token request refused with {error}: {reason}.',
 			array(
@@ -206,7 +221,7 @@ final class TokenController {
 			)
 		);
 
-		return new WP_REST_Response( array( 'error' => $error ), 400 );
+		return new WP_REST_Response( array( 'error' => $error ), $status );
 	}
 
 	/**
