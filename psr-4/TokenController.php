@@ -135,8 +135,8 @@ final class TokenController {
 				null === $token => 'the refresh token is unknown: never issued, cleaned up after it expired, or its grant was revoked',
 				null !== $token['revoked_at'] => 'the grant of the refresh token was revoked',
 				$client_id !== $token['client_id'] => 'the refresh token was issued to another client',
-				null !== $token['used_at'] && $token['expires_at'] <= $now => 'the refresh token was already used at ' . $token['used_at'] . ' UTC, and its grace period is over',
-				$token['expires_at'] <= $now => 'the refresh token expired',
+				$token['expires_at'] <= $now => 'the refresh token expired at ' . $token['expires_at'] . ' UTC',
+				null !== $token['used_at'] && $this->tokens->grace_period_over( $token['used_at'] ) => 'the refresh token was already used at ' . $token['used_at'] . ' UTC, and its grace period is over',
 				default => null,
 			};
 

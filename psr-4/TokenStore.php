@@ -23,8 +23,6 @@ namespace SolveBeam\WordPressOAuthServer;
  * Tokens carry a prefix (`solvebeam_oauth_access_token_`,
  * `solvebeam_oauth_refresh_token_`), so bearer tokens of other plugins can be
  * told apart and left alone.
- *
- * @phpstan-import-type Grant from GrantRepository
  */
 final class TokenStore {
 	/**
@@ -115,34 +113,34 @@ final class TokenStore {
 	}
 
 	/**
-	 * The active grant of an access token.
+	 * Find an access token with its grant, also when it is expired or its
+	 * grant is revoked, so the caller can log why it refuses it.
 	 *
 	 * @param string $token Access token.
-	 * @return Grant|null
+	 * @return array{id: string, user_id: string, client_id: string, resource: string, last_used_at: string|null, expires_at: string, revoked_at: string|null}|null
 	 */
-	public function get_access_token( string $token ): ?array {
+	public function find_access_token( string $token ): ?array {
 		global $wpdb;
 
 		if ( ! \str_starts_with( $token, 'solvebeam_oauth_access_token_' ) ) {
 			return null;
 		}
 
-		$grant = $wpdb->get_row(
+		$row = $wpdb->get_row(
 			$wpdb->prepare(
 				<<<'SQL'
-					SELECT g.id, g.user_id, g.client_id, g.resource, g.last_used_at
+					SELECT g.id, g.user_id, g.client_id, g.resource, g.last_used_at, t.expires_at, g.revoked_at
 					FROM %i t INNER JOIN %i g ON g.id = t.grant_id
-					WHERE t.token_hash = %s AND t.type = 'access' AND t.expires_at > %s AND g.revoked_at IS NULL
+					WHERE t.token_hash = %s AND t.type = 'access'
 					SQL,
 				Database::table( 'tokens' ),
 				Database::table( 'grants' ),
-				$this->hash( $token ),
-				\gmdate( 'Y-m-d H:i:s' )
+				$this->hash( $token )
 			),
 			\ARRAY_A
 		);
 
-		return \is_array( $grant ) ? $grant : null;
+		return \is_array( $row ) ? $row : null;
 	}
 
 	/**
@@ -178,7 +176,9 @@ final class TokenStore {
 
 	/**
 	 * Use a refresh token (rotation, RFC 9700 section 4.14.2): from now on
-	 * it only works during REFRESH_TOKEN_GRACE_PERIOD.
+	 * it only works during REFRESH_TOKEN_GRACE_PERIOD. The row is kept until
+	 * the token expires, so a later reuse is logged as such instead of as an
+	 * unknown token.
 	 *
 	 * @param int $id Token ID.
 	 * @return bool True on the first use, false when it was used before.
@@ -186,19 +186,26 @@ final class TokenStore {
 	public function use_refresh_token( int $id ): bool {
 		global $wpdb;
 
-		$now = \time();
-
 		$updated = $wpdb->query(
 			$wpdb->prepare(
-				'UPDATE %i SET used_at = %s, expires_at = LEAST(expires_at, %s) WHERE id = %d AND used_at IS NULL',
+				'UPDATE %i SET used_at = %s WHERE id = %d AND used_at IS NULL',
 				Database::table( 'tokens' ),
-				\gmdate( 'Y-m-d H:i:s', $now ),
-				\gmdate( 'Y-m-d H:i:s', $now + self::REFRESH_TOKEN_GRACE_PERIOD ),
+				\gmdate( 'Y-m-d H:i:s' ),
 				$id
 			)
 		);
 
 		return 1 === $updated;
+	}
+
+	/**
+	 * Whether the grace period of a used refresh token is over.
+	 *
+	 * @param string $used_at Used at, UTC.
+	 * @return bool
+	 */
+	public function grace_period_over( string $used_at ): bool {
+		return $used_at <= \gmdate( 'Y-m-d H:i:s', \time() - self::REFRESH_TOKEN_GRACE_PERIOD );
 	}
 
 	/**

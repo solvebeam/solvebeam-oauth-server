@@ -203,10 +203,24 @@ final class BearerTokenAuthentication {
 			return null;
 		}
 
-		$grant = $this->tokens->get_access_token( $token );
+		$grant  = $this->tokens->find_access_token( $token );
+		$reason = match ( true ) {
+			null === $grant => 'unknown: never issued, cleaned up after it expired, or its grant was revoked',
+			null !== $grant['revoked_at'] => 'its grant was revoked at ' . $grant['revoked_at'] . ' UTC',
+			$grant['expires_at'] <= \gmdate( 'Y-m-d H:i:s' ) => 'expired at ' . $grant['expires_at'] . ' UTC',
+			default => null,
+		};
 
-		if ( null === $grant ) {
-			$this->logger->notice( 'Access token refused: unknown, expired or revoked.' );
+		if ( null !== $reason ) {
+			$this->logger->notice(
+				'Access token refused: {reason}.',
+				array(
+					'reason'    => $reason,
+					'client_id' => $grant['client_id'] ?? null,
+					'user_id'   => $grant['user_id'] ?? null,
+					'grant_id'  => $grant['id'] ?? null,
+				)
+			);
 
 			$this->error = new WP_Error( 'solvebeam_oauth_invalid_token', \__( 'The access token is invalid or expired.', 'solvebeam-oauth-server' ), array( 'status' => 401 ) );
 

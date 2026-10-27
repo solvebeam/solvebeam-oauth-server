@@ -80,7 +80,7 @@ msgstr "Status"
 
 #: psr-4/Admin/AdminPage.php:194 psr-4/Admin/AdminPage.php:195 psr-4/Admin/AdminPage.php:512 psr-4/Admin/AdminPage.php:856 psr-4/Admin/ClientsListTable.php:77
 msgid "Connections"
-msgstr "Koppelingen"
+msgstr "Verbindingen"
 
 #: psr-4/Admin/AdminPage.php:203 psr-4/Admin/AdminPage.php:204 psr-4/Admin/AdminPage.php:891
 msgid "Clients"
@@ -92,11 +92,11 @@ msgstr "Log"
 
 #: psr-4/Admin/AdminPage.php:342
 msgid "Connections revoked."
-msgstr "Koppelingen ingetrokken."
+msgstr "Verbindingen ingetrokken."
 
 #: psr-4/Admin/AdminPage.php:343
 msgid "Client blocked, and its connections revoked."
-msgstr "Client geblokkeerd en de koppelingen ingetrokken."
+msgstr "Client geblokkeerd en de verbindingen ingetrokken."
 
 #: psr-4/Admin/AdminPage.php:344
 msgid "Client unblocked."
@@ -104,7 +104,7 @@ msgstr "Client gedeblokkeerd."
 
 #: psr-4/Admin/AdminPage.php:345
 msgid "Client deleted, and its connections revoked."
-msgstr "Client verwijderd en de koppelingen ingetrokken."
+msgstr "Client verwijderd en de verbindingen ingetrokken."
 
 #: psr-4/Admin/AdminPage.php:346
 msgid "Log cleared."
@@ -137,8 +137,8 @@ msgstr "In één oogopslag"
 #, php-format
 msgid "%s active connection"
 msgid_plural "%s active connections"
-msgstr[0] "%s actieve koppeling"
-msgstr[1] "%s actieve koppelingen"
+msgstr[0] "%s actieve verbinding"
+msgstr[1] "%s actieve verbindingen"
 
 #. translators: %s: number of users
 #: psr-4/Admin/AdminPage.php:425
@@ -166,11 +166,11 @@ msgstr[1] "%s geblokkeerde clients"
 
 #: psr-4/Admin/AdminPage.php:454
 msgid "Latest connections"
-msgstr "Laatste koppelingen"
+msgstr "Laatste verbindingen"
 
 #: psr-4/Admin/AdminPage.php:457 psr-4/Admin/GrantsListTable.php:104
 msgid "No connections yet."
-msgstr "Nog geen koppelingen."
+msgstr "Nog geen verbindingen."
 
 #: psr-4/Admin/AdminPage.php:464 psr-4/Admin/GrantsListTable.php:78
 msgid "Client"
@@ -198,7 +198,7 @@ msgstr "Verwijderde gebruiker"
 
 #: psr-4/Admin/AdminPage.php:495
 msgid "View all connections"
-msgstr "Alle koppelingen bekijken"
+msgstr "Alle verbindingen bekijken"
 
 #: psr-4/Admin/AdminPage.php:500
 msgid "Latest clients"
@@ -358,11 +358,11 @@ msgstr "Log legen"
 
 #: psr-4/Admin/AdminPage.php:866
 msgid "Each time a user clicks \"Allow\" for a client, a connection is made. Revoking a connection signs the client out immediately; the user can connect again."
-msgstr "Elke keer dat een gebruiker op \"Toestaan\" klikt voor een client, ontstaat er een koppeling. Intrekken logt de client direct uit; de gebruiker kan daarna opnieuw koppelen."
+msgstr "Elke keer dat een gebruiker op \"Toestaan\" klikt voor een client, ontstaat er een verbinding. Intrekken logt de client direct uit; de gebruiker kan daarna opnieuw verbinden."
 
 #: psr-4/Admin/AdminPage.php:896
 msgid "Clients that registered themselves (DCR) or that a user approved with their published identity (CIMD). Blocking a client revokes its connections and refuses new ones."
-msgstr "Clients die zichzelf hebben geregistreerd (DCR) of die een gebruiker heeft goedgekeurd via hun gepubliceerde identiteit (CIMD). Blokkeren trekt de koppelingen van een client in en weigert nieuwe."
+msgstr "Clients die zichzelf hebben geregistreerd (DCR) of die een gebruiker heeft goedgekeurd via hun gepubliceerde identiteit (CIMD). Blokkeren trekt de verbindingen van een client in en weigert nieuwe."
 
 #: psr-4/Admin/ClientsListTable.php:76
 msgid "Redirects to"
@@ -406,7 +406,7 @@ msgstr "Client-identiteit gepubliceerd door"
 
 #: psr-4/AuthorizationController.php:246
 msgid "This client runs on your own computer. Only allow this if you just started connecting it yourself."
-msgstr "Deze client draait op je eigen computer. Sta dit alleen toe als je zojuist zelf bent begonnen met koppelen."
+msgstr "Deze client draait op je eigen computer. Sta dit alleen toe als je zojuist zelf bent begonnen met verbinden."
 
 #. translators: 1: client name, 2: user login
 #: psr-4/AuthorizationController.php:252
@@ -416,7 +416,7 @@ msgstr "%1$s toegang geven tot deze site als %2$s?"
 
 #: psr-4/AuthorizationController.php:277
 msgid "Connect"
-msgstr "Koppelen"
+msgstr "Verbinden"
 
 #: psr-4/AuthorizationController.php:284
 msgid "Allow"

@@ -60,7 +60,7 @@ Four custom tables, created and upgraded automatically (no activation hook neede
 | --- | --- |
 | `{prefix}solvebeam_oauth_clients` | Clients registered via DCR, and CIMD clients once a user approved them. `metadata` holds the full client metadata as JSON (the DCR request or the CIMD document); for CIMD clients the row also caches that document. Blocked clients can't be authorized. |
 | `{prefix}solvebeam_oauth_grants` | Connections: a user's approval of a client ("Allow"), for one resource (RFC 8707), or empty for the whole REST API. Every approval is its own grant, so the same app on two devices can be revoked separately. |
-| `{prefix}solvebeam_oauth_tokens` | Access tokens (1 hour) and refresh tokens (30 days), stored as SHA-256 hash only. Refresh tokens rotate on use; a used refresh token keeps working for one minute. |
+| `{prefix}solvebeam_oauth_tokens` | Access tokens (1 hour) and refresh tokens (30 days), stored as SHA-256 hash only. Refresh tokens rotate on use; a used refresh token keeps working for one minute, and is kept until it expires so a later reuse shows up in the log. |
 | `{prefix}solvebeam_oauth_log` | The log, see [Log](#log). Kept for 7 days. |
 
 Authorization codes (2 minutes, single use) stay in transients. A daily cron job deletes expired tokens, revoked or expired grants after 30 days, and log entries after 7 days. Deleting a WordPress user deletes their grants.
