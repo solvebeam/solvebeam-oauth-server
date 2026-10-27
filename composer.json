@@ -8,6 +8,24 @@
 			"SolveBeam\\WordPressOAuthServer\\": "psr-4/"
 		}
 	},
+	"config": {
+		"allow-plugins": {
+			"dealerdirect/phpcodesniffer-composer-installer": true,
+			"phpstan/extension-installer": true
+		},
+		"sort-packages": true,
+		"platform-check": false
+	},
+	"extra": {
+		"wp-slug": "solvebeam-oauth-server"
+	},
+	"repositories": [
+		{
+			"name": "wp-packages",
+			"type": "composer",
+			"url": "https://repo.wp-packages.org"
+		}
+	],
 	"require": {
 		"php": ">=8.2",
 		"psr/log": "^1.1 || ^2.0 || ^3.0"
@@ -21,15 +39,8 @@
 		"szepeviktor/phpstan-wordpress": "^2.0",
 		"wp-cli/dist-archive-command": "*",
 		"wp-cli/wp-cli-bundle": "*",
-		"wp-coding-standards/wpcs": "^3.1"
-	},
-	"config": {
-		"allow-plugins": {
-			"dealerdirect/phpcodesniffer-composer-installer": true,
-			"phpstan/extension-installer": true
-		},
-		"sort-packages": true,
-		"platform-check": false
+		"wp-coding-standards/wpcs": "^3.1",
+		"wp-plugin/albert-ai-butler": "*"
 	},
 	"scripts": {
 		"build": [
@@ -58,8 +69,5 @@
 			"@phpcs",
 			"@phpstan"
 		]
-	},
-	"extra": {
-		"wp-slug": "solvebeam-oauth-server"
 	}
 }
