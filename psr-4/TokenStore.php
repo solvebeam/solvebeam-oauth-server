@@ -17,8 +17,18 @@ namespace SolveBeam\WordPressOAuthServer;
  *
  * Authorization codes live in transients: they last two minutes and are used
  * once. Access and refresh tokens live in the tokens table, as SHA-256 hash
- * only, and belong to a grant. Refresh tokens rotate: a used refresh token
- * keeps working for a short grace period only.
+ * only, and belong to a grant.
+ *
+ * Refresh tokens rotate: every refresh returns a new refresh token. RFC 9700
+ * section 4.14.2 says "the previous refresh token is invalidated", right
+ * away. We invalidate it once the client uses a newer refresh token of the
+ * same grant instead, a stricter take on the grace period of Auth0 and Okta: a client that
+ * loses a refresh response, refreshes twice at once, or doesn't store the
+ * new refresh token (Microsoft Copilot Studio, it seems; Entra ID never
+ * invalidates refresh tokens on use) keeps its grant. A stolen refresh token
+ * still stops working as soon as the client refreshes.
+ *
+ * @link https://www.rfc-editor.org/rfc/rfc9700#section-4.14.2
  *
  * Tokens carry a prefix (`solvebeam_oauth_access_token_`,
  * `solvebeam_oauth_refresh_token_`), so bearer tokens of other plugins can be
@@ -34,22 +44,6 @@ final class TokenStore {
 	 * Refresh token lifetime in seconds.
 	 */
 	private const REFRESH_TOKEN_TTL = 30 * \DAY_IN_SECONDS;
-
-	/**
-	 * How long a used refresh token keeps working, in seconds.
-	 *
-	 * RFC 9700 section 4.14.2 requires refresh token rotation for public
-	 * clients: "the authorization server issues a new refresh token with every
-	 * access token refresh response. The previous refresh token is
-	 * invalidated". It mentions no grace period, and neither does OAuth 2.1
-	 * (draft-ietf-oauth-v2-1, section 4.3.1). This grace period is our own
-	 * deviation, as in Auth0 ("reuse interval") and Okta ("grace period"):
-	 * clients that refresh twice at once, or lose the response of a refresh,
-	 * would otherwise lose their grant.
-	 *
-	 * @link https://www.rfc-editor.org/rfc/rfc9700#section-4.14.2
-	 */
-	private const REFRESH_TOKEN_GRACE_PERIOD = \MINUTE_IN_SECONDS;
 
 	/**
 	 * Authorization code lifetime in seconds.
@@ -148,7 +142,7 @@ final class TokenStore {
 	 * revoked, so the token endpoint can log why it refuses it.
 	 *
 	 * @param string $token Refresh token.
-	 * @return array{id: string, grant_id: string, client_id: string, expires_at: string, used_at: string|null, revoked_at: string|null}|null
+	 * @return array{id: string, grant_id: string, client_id: string, expires_at: string, used_at: string|null, superseded_at: string|null, revoked_at: string|null}|null
 	 */
 	public function find_refresh_token( string $token ): ?array {
 		global $wpdb;
@@ -160,7 +154,7 @@ final class TokenStore {
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
 				<<<'SQL'
-					SELECT t.id, t.grant_id, g.client_id, t.expires_at, t.used_at, g.revoked_at
+					SELECT t.id, t.grant_id, g.client_id, t.expires_at, t.used_at, t.superseded_at, g.revoked_at
 					FROM %i t INNER JOIN %i g ON g.id = t.grant_id
 					WHERE t.token_hash = %s AND t.type = 'refresh'
 					SQL,
@@ -175,37 +169,42 @@ final class TokenStore {
 	}
 
 	/**
-	 * Use a refresh token (rotation, RFC 9700 section 4.14.2): from now on
-	 * it only works during REFRESH_TOKEN_GRACE_PERIOD. The row is kept until
-	 * the token expires, so a later reuse is logged as such instead of as an
-	 * unknown token.
+	 * Use a refresh token: it supersedes the older refresh tokens of its
+	 * grant, which stop working. The token itself keeps working until a newer
+	 * one is used.
 	 *
-	 * @param int $id Token ID.
+	 * @param int $id       Token ID.
+	 * @param int $grant_id Grant ID.
 	 * @return bool True on the first use, false when it was used before.
 	 */
-	public function use_refresh_token( int $id ): bool {
+	public function use_refresh_token( int $id, int $grant_id ): bool {
 		global $wpdb;
+
+		$now = \gmdate( 'Y-m-d H:i:s' );
+
+		$wpdb->query(
+			$wpdb->prepare(
+				<<<'SQL'
+					UPDATE %i SET superseded_at = %s
+					WHERE grant_id = %d AND type = 'refresh' AND id < %d AND superseded_at IS NULL
+					SQL,
+				Database::table( 'tokens' ),
+				$now,
+				$grant_id,
+				$id
+			)
+		);
 
 		$updated = $wpdb->query(
 			$wpdb->prepare(
 				'UPDATE %i SET used_at = %s WHERE id = %d AND used_at IS NULL',
 				Database::table( 'tokens' ),
-				\gmdate( 'Y-m-d H:i:s' ),
+				$now,
 				$id
 			)
 		);
 
 		return 1 === $updated;
-	}
-
-	/**
-	 * Whether the grace period of a used refresh token is over.
-	 *
-	 * @param string $used_at Used at, UTC.
-	 * @return bool
-	 */
-	public function grace_period_over( string $used_at ): bool {
-		return $used_at <= \gmdate( 'Y-m-d H:i:s', \time() - self::REFRESH_TOKEN_GRACE_PERIOD );
 	}
 
 	/**

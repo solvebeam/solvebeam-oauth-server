@@ -23,7 +23,7 @@ final class Database {
 	/**
 	 * Schema version. Bump it after changing schema().
 	 */
-	private const VERSION = '3';
+	private const VERSION = '4';
 
 	/**
 	 * Table name, e.g. `wp_solvebeam_oauth_clients`.
@@ -91,7 +91,8 @@ final class Database {
 	 *   `expires_at` follows the latest refresh token. `scope` is reserved for
 	 *   scopes (not yet supported).
 	 * - tokens: access and refresh tokens, stored as SHA-256 hash only.
-	 *   `used_at` is set when a refresh token is used, see TokenStore.
+	 *   `used_at` is set when a refresh token is used, `superseded_at` when a
+	 *   newer refresh token of the same grant is used, see TokenStore.
 	 * - log: PSR-3 log entries, see DatabaseLogger. `message` keeps its
 	 *   {placeholders}, `context` is JSON, `request_id` groups the entries of
 	 *   one HTTP request.
@@ -146,6 +147,7 @@ final class Database {
 			  created_at datetime NOT NULL,
 			  expires_at datetime NOT NULL,
 			  used_at datetime DEFAULT NULL,
+			  superseded_at datetime DEFAULT NULL,
 			  PRIMARY KEY  (id),
 			  UNIQUE KEY token_hash (token_hash),
 			  KEY grant_id (grant_id),

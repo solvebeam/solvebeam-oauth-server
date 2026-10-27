@@ -127,7 +127,7 @@ final class TokenController {
 				null !== $token['revoked_at'] => 'the grant of the refresh token was revoked',
 				$client_id !== $token['client_id'] => 'the refresh token was issued to another client',
 				$token['expires_at'] <= $now => 'the refresh token expired at ' . $token['expires_at'] . ' UTC',
-				null !== $token['used_at'] && $this->tokens->grace_period_over( $token['used_at'] ) => 'the refresh token was already used at ' . $token['used_at'] . ' UTC, and its grace period is over',
+				null !== $token['superseded_at'] => 'the refresh token was used at ' . $token['used_at'] . ' UTC, and a newer refresh token of its grant was used at ' . $token['superseded_at'] . ' UTC',
 				default => null,
 			};
 
@@ -135,9 +135,9 @@ final class TokenController {
 				return $this->error( 'invalid_grant', $reason . ' (refresh token ' . $this->tokens->fingerprint( $refresh_token ) . ')', $client_id );
 			}
 
-			if ( ! $this->tokens->use_refresh_token( (int) $token['id'] ) ) {
+			if ( ! $this->tokens->use_refresh_token( (int) $token['id'], (int) $token['grant_id'] ) ) {
 				$this->logger->notice(
-					'Client {client_id} used a refresh token again within the grace period.',
+					'Client {client_id} used a refresh token again; no newer refresh token was used yet, so it still works.',
 					array(
 						'client_id' => $client_id,
 						'grant_id'  => $token['grant_id'],
