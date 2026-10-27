@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace SolveBeam\WordPressOAuthServer;
 
+use Psr\Log\LoggerInterface;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -26,6 +27,7 @@ final class AuthorizationController {
 	 *
 	 * @param ClientRepository $clients Client repository.
 	 * @param TokenStore       $tokens  Token store.
+	 * @param LoggerInterface  $logger  Logger.
 	 */
 	public function __construct(
 		/**
@@ -35,7 +37,11 @@ final class AuthorizationController {
 		/**
 		 * Token store.
 		 */
-		private readonly TokenStore $tokens
+		private readonly TokenStore $tokens,
+		/**
+		 * Logger.
+		 */
+		private readonly LoggerInterface $logger
 	) {
 	}
 
@@ -81,12 +87,23 @@ final class AuthorizationController {
 
 		$client = $this->clients->get( $client_id );
 
-		if (
-			! $client
-			|| ! RedirectUri::is_allowed( $redirect_uri, $client['redirect_uris'] )
-			|| 'S256' !== $code_challenge_method
-			|| '' === $code_challenge
-		) {
+		$reason = match ( true ) {
+			null === $client => 'unknown or blocked client',
+			! RedirectUri::is_allowed( $redirect_uri, $client['redirect_uris'] ) => 'redirect_uri is not registered for this client',
+			'S256' !== $code_challenge_method || '' === $code_challenge => 'PKCE code_challenge with method S256 is required',
+			default => null,
+		};
+
+		if ( null !== $reason ) {
+			$this->logger->notice(
+				'Authorization request refused: {reason}.',
+				array(
+					'reason'       => $reason,
+					'client_id'    => $client_id,
+					'redirect_uri' => $redirect_uri,
+				)
+			);
+
 			return new WP_REST_Response( 'Invalid authorization request.', 400 );
 		}
 
@@ -95,6 +112,14 @@ final class AuthorizationController {
 		// optional, because not every client sends one (e.g. Copilot Studio):
 		// without it, the token is valid for the whole REST API.
 		if ( '' !== $resource && null === BearerTokenAuthentication::resource_route( $resource ) ) {
+			$this->logger->notice(
+				'Authorization request refused: resource {resource} is not a REST route of this site.',
+				array(
+					'client_id' => $client_id,
+					'resource'  => $resource,
+				)
+			);
+
 			$this->redirect_to_client(
 				$redirect_uri,
 				array(
@@ -130,6 +155,14 @@ final class AuthorizationController {
 			\check_admin_referer( 'solvebeam_oauth_authorize', 'solvebeam_oauth_nonce' );
 
 			if ( empty( $_POST['solvebeam_oauth_approve'] ) ) {
+				$this->logger->info(
+					'User {user_id} denied client {client_id}.',
+					array(
+						'user_id'   => \get_current_user_id(),
+						'client_id' => $client_id,
+					)
+				);
+
 				$this->redirect_to_client(
 					$redirect_uri,
 					array(
@@ -151,6 +184,15 @@ final class AuthorizationController {
 					'redirect_uri'   => $redirect_uri,
 					'code_challenge' => $code_challenge,
 					'resource'       => $resource,
+				)
+			);
+
+			$this->logger->info(
+				'User {user_id} allowed client {client_id}.',
+				array(
+					'user_id'   => \get_current_user_id(),
+					'client_id' => $client_id,
+					'resource'  => $resource,
 				)
 			);
 

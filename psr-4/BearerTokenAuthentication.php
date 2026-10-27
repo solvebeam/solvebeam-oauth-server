@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace SolveBeam\WordPressOAuthServer;
 
+use Psr\Log\LoggerInterface;
 use WP_Error;
 use WP_HTTP_Response;
 use WP_REST_Request;
@@ -64,6 +65,7 @@ final class BearerTokenAuthentication {
 	 *
 	 * @param TokenStore      $tokens Token store.
 	 * @param GrantRepository $grants Grant repository.
+	 * @param LoggerInterface $logger Logger.
 	 */
 	public function __construct(
 		/**
@@ -73,7 +75,11 @@ final class BearerTokenAuthentication {
 		/**
 		 * Grant repository.
 		 */
-		private readonly GrantRepository $grants
+		private readonly GrantRepository $grants,
+		/**
+		 * Logger.
+		 */
+		private readonly LoggerInterface $logger
 	) {
 	}
 
@@ -200,12 +206,23 @@ final class BearerTokenAuthentication {
 		$grant = $this->tokens->get_access_token( $token );
 
 		if ( null === $grant ) {
+			$this->logger->notice( 'Access token refused: unknown, expired or revoked.' );
+
 			$this->error = new WP_Error( 'solvebeam_oauth_invalid_token', \__( 'The access token is invalid or expired.', 'solvebeam-oauth-server' ), array( 'status' => 401 ) );
 
 			return null;
 		}
 
 		if ( ! $this->is_resource( $grant['resource'] ) ) {
+			$this->logger->notice(
+				'Access token refused: issued for {resource}, not for this route.',
+				array(
+					'resource'  => $grant['resource'],
+					'client_id' => $grant['client_id'],
+					'user_id'   => $grant['user_id'],
+				)
+			);
+
 			$this->error = new WP_Error( 'solvebeam_oauth_invalid_token', \__( 'The access token is not valid for this resource.', 'solvebeam-oauth-server' ), array( 'status' => 401 ) );
 
 			return null;

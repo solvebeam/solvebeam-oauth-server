@@ -54,15 +54,16 @@ Safeguards for CIMD:
 
 ### Storage
 
-Three custom tables, created and upgraded automatically (no activation hook needed):
+Four custom tables, created and upgraded automatically (no activation hook needed):
 
 | Table | Holds |
 | --- | --- |
 | `{prefix}solvebeam_oauth_clients` | Clients registered via DCR, and CIMD clients once a user approved them. `metadata` holds the full client metadata as JSON (the DCR request or the CIMD document); for CIMD clients the row also caches that document. Blocked clients can't be authorized. |
 | `{prefix}solvebeam_oauth_grants` | Connections: a user's approval of a client ("Allow"), for one resource (RFC 8707), or empty for the whole REST API. Every approval is its own grant, so the same app on two devices can be revoked separately. |
 | `{prefix}solvebeam_oauth_tokens` | Access tokens (1 hour) and refresh tokens (30 days), stored as SHA-256 hash only. Refresh tokens rotate on use. |
+| `{prefix}solvebeam_oauth_log` | The log, see [Log](#log). Kept for 7 days. |
 
-Authorization codes (2 minutes, single use) stay in transients. A daily cron job deletes expired tokens, and revoked or expired grants after 30 days. Deleting a WordPress user deletes their grants.
+Authorization codes (2 minutes, single use) stay in transients. A daily cron job deletes expired tokens, revoked or expired grants after 30 days, and log entries after 7 days. Deleting a WordPress user deletes their grants.
 
 Tokens carry a prefix (`solvebeam_oauth_access_token_`, `solvebeam_oauth_refresh_token_`). Bearer tokens without it belong to other plugins (for example a JWT plugin) and are left alone.
 
@@ -71,9 +72,46 @@ Tokens carry a prefix (`solvebeam_oauth_access_token_`, `solvebeam_oauth_refresh
 **Authorizations** in the admin menu (for `manage_options`):
 
 - **Connections:** who connected which app, to which resource, and when it was last used. Revoke one, several, or filter by app or user.
+- **Status:** checks discovery the way a client does it, with requests from the site to itself, see [Troubleshooting a client](#troubleshooting-a-client). The dashboard shows the last result, and the same checks show up in Tools → Site Health.
 - **Clients:** the known apps. Block an app (revokes its connections and refuses new ones), or delete it.
+- **Log:** every OAuth-related request, see [Log](#log).
 
 Dutch translations are included in `languages/`.
+
+### Log
+
+A [PSR-3](https://www.php-fig.org/psr/psr-3/) logger (`DatabaseLogger`, using `psr/log` 1, 2 or 3) writes to the log table. It's always on:
+
+- **One entry per request** that reaches WordPress and has to do with OAuth: every `/.well-known/…` URL (also the discovery probes in the site root), every request to `/wp-json/solvebeam-oauth/v1/…`, and REST requests answered with a `401` or sent with a bearer token. It holds the method, URL, status, IP, user agent, a few request headers (`Accept`, `Content-Type`, `Origin`, `MCP-Protocol-Version`, `CF-Ray`, `X-Forwarded-For`, …), the request body, the `Location` and `WWW-Authenticate` response headers and the error. Level: `info`, `warning` for 4xx, `error` for 5xx.
+- **Why a request was refused:** an unknown client or redirect URI, a failed PKCE check, a client metadata document that can't be fetched, an access token for another resource, and so on.
+
+Authorization codes, PKCE verifiers, tokens, secrets, passwords and nonces are replaced by `[redacted]`, in query strings, request bodies and `Location` headers too. All entries of one request share a request ID.
+
+### Troubleshooting a client
+
+When a client such as Copilot Studio can't connect:
+
+1. **Authorizations → Status.** Every check should be green. A loopback request takes the same public URL, but a firewall or CDN may still treat the client's servers differently (for example Cloudflare bot protection).
+2. **Connect the client, then open Authorizations → Log.** It shows which URLs the client tried and what it got back.
+3. **None of its requests in the log?** Then something in front of WordPress blocks them: a firewall, a CDN such as Cloudflare (check its security events for the client's IP or user agent), or a web server that intercepts `/.well-known/`.
+
+#### Cloudflare Bot Fight Mode
+
+Cloudflare's **Bot Fight Mode** (Security → Bots) blocks OAuth and MCP clients that connect from their own servers. Microsoft Copilot Studio, for example, connects from Microsoft's network (ASN 8075) without a user agent. Cloudflare answers with a **Managed Challenge**: an HTML page meant for browsers that a client can't solve. The request never reaches WordPress, so it doesn't show up in the log. In Cloudflare's security events it looks like this:
+
+| Field | Value |
+| --- | --- |
+| Mitigation | Managed Challenge by Bot fight mode |
+| ASN | 8075 - Microsoft Corporation |
+| User agent | None |
+| Path | `/wp-json/…/.well-known/openid-configuration` |
+
+The Status checks can still be green: those requests come from the site itself, which Cloudflare treats differently.
+
+What to do:
+
+- **Bot Fight Mode (Free plan):** turn it off. It can't be skipped for specific paths, not even with a WAF custom rule.
+- **Super Bot Fight Mode (Pro plan and up):** add a WAF custom rule with the action *Skip* → *All Super Bot Fight Mode rules* for requests whose path starts with `/wp-json/`, or only for the OAuth and MCP routes.
 
 ### Known trade-offs
 
@@ -193,14 +231,18 @@ psr-4/                                     classes, namespace SolveBeam\WordPres
   AuthorizationController.php                login + consent screen (/authorize)
   TokenController.php                        code/refresh token exchange (/token)
   Database.php                               custom tables (create/upgrade) + daily cleanup
+  DatabaseLogger.php                         PSR-3 logger that writes to the log table
+  RequestLogger.php                          one log entry per OAuth-related request
+  SelfCheck.php                              discovery checks via loopback requests
+  SiteHealth.php                             the self-check in Tools → Site Health
   ClientRepository.php                       clients table + Client ID Metadata Documents
   GrantRepository.php                        grants table: connections, revoke
   TokenStore.php                             codes (transients) and hashed tokens (table)
   RedirectUri.php                            redirect URI validation and matching
   BearerTokenAuthentication.php              determine_current_user, resource check, WWW-Authenticate
-  Admin/                                     "Authorizations" admin menu: connections, clients
+  Admin/                                     "Authorizations" admin menu: dashboard, status, connections, clients, log
 languages/                                 translations: .pot, nl_NL .po (source) + generated .mo/.l10n.php
-vendor/                                    Composer autoloader (required at runtime)
+vendor/                                    Composer autoloader and psr/log (required at runtime)
 dev/mu-plugins/solvebeam-oauth-server-dev-tunnel.php      dev-only: public tunnel URLs
 dev/mu-plugins/solvebeam-oauth-server-dev-e2e-client.php  dev-only: CIMD document for the e2e test
 dev/cloudflared-quick-tunnel.yml           keeps ~/.cloudflared/config.yml out of quick tunnels
@@ -216,6 +258,8 @@ composer.json, phpcs.xml.dist, phpstan.neon.dist   static checks, build and tran
 | Abbreviation | Meaning |
 | --- | --- |
 | API | Application Programming Interface |
+| ASN | Autonomous System Number (the network a request comes from) |
+| CDN | Content Delivery Network |
 | CIMD | Client ID Metadata Document(s) |
 | DCR | Dynamic Client Registration (RFC 7591) |
 | e2e | End-to-end (test) |
@@ -229,6 +273,7 @@ composer.json, phpcs.xml.dist, phpstan.neon.dist   static checks, build and tran
 | OIDC | OpenID Connect |
 | PHPCS | PHP CodeSniffer |
 | PKCE | Proof Key for Code Exchange (RFC 7636) |
+| PSR | PHP Standards Recommendation (PSR-3: logger interface) |
 | REST | Representational State Transfer |
 | RFC | Request for Comments (IETF standard) |
 | S256 | SHA-256 code challenge method of PKCE |
@@ -236,6 +281,7 @@ composer.json, phpcs.xml.dist, phpstan.neon.dist   static checks, build and tran
 | SSRF | Server-Side Request Forgery |
 | URI | Uniform Resource Identifier |
 | URL | Uniform Resource Locator |
+| WAF | Web Application Firewall |
 
 ## Links
 

@@ -15,20 +15,20 @@ namespace SolveBeam\WordPressOAuthServer;
 /**
  * Database class
  *
- * Custom tables for clients, grants (a user's approval of a client) and
- * tokens. Tables are created and upgraded on the fly when the schema version
+ * Custom tables for clients, grants (a user's approval of a client),
+ * tokens and the log. Tables are created and upgraded on the fly when the schema version
  * changes, so no activation hook is needed (mu-plugins, Playground).
  */
 final class Database {
 	/**
 	 * Schema version. Bump it after changing schema().
 	 */
-	private const VERSION = '1';
+	private const VERSION = '2';
 
 	/**
 	 * Table name, e.g. `wp_solvebeam_oauth_clients`.
 	 *
-	 * @param string $name Table name without prefixes: clients, grants or tokens.
+	 * @param string $name Table name without prefixes: clients, grants, tokens or log.
 	 * @return string
 	 */
 	public static function table( string $name ): string {
@@ -42,17 +42,19 @@ final class Database {
 	 *
 	 * @param TokenStore      $tokens Token store.
 	 * @param GrantRepository $grants Grant repository.
+	 * @param DatabaseLogger  $log    Log.
 	 * @return void
 	 */
-	public function setup( TokenStore $tokens, GrantRepository $grants ): void {
+	public function setup( TokenStore $tokens, GrantRepository $grants, DatabaseLogger $log ): void {
 		\add_action( 'plugins_loaded', $this->maybe_upgrade( ... ), 5 );
 		\add_action( 'init', $this->schedule_cleanup( ... ) );
 
 		\add_action(
 			'solvebeam_oauth_cleanup',
-			function () use ( $tokens, $grants ): void {
+			function () use ( $tokens, $grants, $log ): void {
 				$tokens->delete_expired();
 				$grants->delete_stale();
+				$log->delete_older_than( 7 * \DAY_IN_SECONDS );
 			}
 		);
 	}
@@ -89,6 +91,9 @@ final class Database {
 	 *   `expires_at` follows the latest refresh token. `scope` is reserved for
 	 *   scopes (not yet supported).
 	 * - tokens: access and refresh tokens, stored as SHA-256 hash only.
+	 * - log: PSR-3 log entries, see DatabaseLogger. `message` keeps its
+	 *   {placeholders}, `context` is JSON, `request_id` groups the entries of
+	 *   one HTTP request.
 	 *
 	 * @return string
 	 */
@@ -100,6 +105,7 @@ final class Database {
 		$clients = self::table( 'clients' );
 		$grants  = self::table( 'grants' );
 		$tokens  = self::table( 'tokens' );
+		$log     = self::table( 'log' );
 
 		return <<<SQL
 			CREATE TABLE $clients (
@@ -143,11 +149,24 @@ final class Database {
 			  KEY grant_id (grant_id),
 			  KEY expires_at (expires_at)
 			) $charset_collate;
+			CREATE TABLE $log (
+			  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			  created_at datetime NOT NULL,
+			  level varchar(10) NOT NULL,
+			  message text NOT NULL,
+			  context longtext DEFAULT NULL,
+			  request_id char(36) NOT NULL,
+			  PRIMARY KEY  (id),
+			  KEY created_at (created_at),
+			  KEY level (level),
+			  KEY request_id (request_id)
+			) $charset_collate;
 			SQL;
 	}
 
 	/**
-	 * Schedule the daily cleanup of expired tokens and stale grants.
+	 * Schedule the daily cleanup of expired tokens, stale grants and old log
+	 * entries.
 	 *
 	 * @return void
 	 */

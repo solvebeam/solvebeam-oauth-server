@@ -9,7 +9,8 @@
 		}
 	},
 	"require": {
-		"php": ">=8.2"
+		"php": ">=8.2",
+		"psr/log": "^1.1 || ^2.0 || ^3.0"
 	},
 	"require-dev": {
 		"php-parallel-lint/php-parallel-lint": "^1.4",

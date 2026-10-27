@@ -42,21 +42,27 @@ final class Plugin {
 	 * Construct.
 	 */
 	private function __construct() {
-		$clients = new ClientRepository();
+		$log     = new DatabaseLogger();
+		$clients = new ClientRepository( $log );
 		$grants  = new GrantRepository();
 		$tokens  = new TokenStore( $grants );
 
-		( new Database() )->setup( $tokens, $grants );
+		( new Database() )->setup( $tokens, $grants, $log );
 
-		( new BearerTokenAuthentication( $tokens, $grants ) )->setup();
+		( new RequestLogger( $log ) )->setup();
+		( new BearerTokenAuthentication( $tokens, $grants, $log ) )->setup();
 
 		( new DiscoveryController() )->setup();
-		( new RegistrationController( $clients ) )->setup();
-		( new AuthorizationController( $clients, $tokens ) )->setup();
-		( new TokenController( $tokens, $grants ) )->setup();
+		( new RegistrationController( $clients, $log ) )->setup();
+		( new AuthorizationController( $clients, $tokens, $log ) )->setup();
+		( new TokenController( $tokens, $grants, $log ) )->setup();
+
+		$self_check = new SelfCheck();
+
+		( new SiteHealth( $self_check ) )->setup();
 
 		if ( \is_admin() ) {
-			( new Admin\AdminPage( $clients, $grants ) )->setup();
+			( new Admin\AdminPage( $clients, $grants, $log, $self_check ) )->setup();
 		}
 
 		// A deleted user's connections go with them.

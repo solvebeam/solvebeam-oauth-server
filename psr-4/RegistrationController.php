@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace SolveBeam\WordPressOAuthServer;
 
+use Psr\Log\LoggerInterface;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -27,12 +28,17 @@ final class RegistrationController {
 	 * Construct.
 	 *
 	 * @param ClientRepository $clients Client repository.
+	 * @param LoggerInterface  $logger  Logger.
 	 */
 	public function __construct(
 		/**
 		 * Client repository.
 		 */
-		private readonly ClientRepository $clients
+		private readonly ClientRepository $clients,
+		/**
+		 * Logger.
+		 */
+		private readonly LoggerInterface $logger
 	) {
 	}
 
@@ -74,11 +80,22 @@ final class RegistrationController {
 
 		// The full request is stored as the client's metadata, so cap its size
 		// like a Client ID Metadata Document.
-		if (
-			empty( $redirect_uris )
-			|| \count( $redirect_uris ) !== \count( \array_filter( $redirect_uris, RedirectUri::is_valid( ... ) ) )
-			|| \strlen( (string) \wp_json_encode( $body ) ) > 10 * \KB_IN_BYTES
-		) {
+		$reason = match ( true ) {
+			empty( $redirect_uris ) => 'redirect_uris is missing',
+			\count( $redirect_uris ) !== \count( \array_filter( $redirect_uris, RedirectUri::is_valid( ... ) ) ) => 'redirect_uris contains an invalid URI',
+			\strlen( (string) \wp_json_encode( $body ) ) > 10 * \KB_IN_BYTES => 'the metadata is larger than 10 KB',
+			default => null,
+		};
+
+		if ( null !== $reason ) {
+			$this->logger->notice(
+				'Client registration refused: {reason}.',
+				array(
+					'reason'        => $reason,
+					'redirect_uris' => $redirect_uris,
+				)
+			);
+
 			return new WP_REST_Response( array( 'error' => 'invalid_client_metadata' ), 400 );
 		}
 
@@ -99,6 +116,15 @@ final class RegistrationController {
 		);
 
 		$this->clients->save( $client_id, $client, RegistrationType::Dcr );
+
+		$this->logger->info(
+			'Registered client {client_name} as {client_id}.',
+			array(
+				'client_id'     => $client_id,
+				'client_name'   => $client_name,
+				'redirect_uris' => $redirect_uris,
+			)
+		);
 
 		return new WP_REST_Response(
 			array(

@@ -14,22 +14,28 @@ namespace SolveBeam\WordPressOAuthServer\Admin;
 
 use SolveBeam\WordPressOAuthServer\ClientRepository;
 use SolveBeam\WordPressOAuthServer\ClientStatus;
+use SolveBeam\WordPressOAuthServer\DatabaseLogger;
 use SolveBeam\WordPressOAuthServer\GrantRepository;
 use SolveBeam\WordPressOAuthServer\RegistrationType;
+use SolveBeam\WordPressOAuthServer\SelfCheck;
 
 /**
  * Admin page class
  *
- * The "OAuth management" menu: dashboard, connections (grants) and clients.
+ * The "Authorizations" menu: dashboard, status (self-check), connections
+ * (grants), clients and log.
  *
  * @phpstan-import-type GrantRow from GrantRepository
+ * @phpstan-import-type Result from SelfCheck
  */
 final class AdminPage {
 	/**
 	 * Construct.
 	 *
-	 * @param ClientRepository $clients Client repository.
-	 * @param GrantRepository  $grants  Grant repository.
+	 * @param ClientRepository $clients    Client repository.
+	 * @param GrantRepository  $grants     Grant repository.
+	 * @param DatabaseLogger   $log        Log.
+	 * @param SelfCheck        $self_check Self-check.
 	 */
 	public function __construct(
 		/**
@@ -39,7 +45,15 @@ final class AdminPage {
 		/**
 		 * Grant repository.
 		 */
-		private readonly GrantRepository $grants
+		private readonly GrantRepository $grants,
+		/**
+		 * Log.
+		 */
+		private readonly DatabaseLogger $log,
+		/**
+		 * Self-check.
+		 */
+		private readonly SelfCheck $self_check
 	) {
 	}
 
@@ -92,15 +106,18 @@ final class AdminPage {
 	/**
 	 * Formats a UTC datetime column in the site's timezone and format.
 	 *
-	 * @param string|null $datetime Datetime, UTC.
+	 * @param string|null $datetime     Datetime, UTC.
+	 * @param bool        $with_seconds With seconds, for the log.
 	 * @return string
 	 */
-	public static function format_date( ?string $datetime ): string {
+	public static function format_date( ?string $datetime, bool $with_seconds = false ): string {
 		if ( null === $datetime ) {
 			return '—';
 		}
 
-		return (string) \wp_date( \get_option( 'date_format' ) . ' ' . \get_option( 'time_format' ), (int) \strtotime( $datetime . ' UTC' ) );
+		$time_format = $with_seconds ? 'H:i:s' : \get_option( 'time_format' );
+
+		return (string) \wp_date( \get_option( 'date_format' ) . ' ' . $time_format, (int) \strtotime( $datetime . ' UTC' ) );
 	}
 
 	/**
@@ -163,6 +180,15 @@ final class AdminPage {
 			'solvebeam-oauth'
 		);
 
+		\add_submenu_page(
+			'solvebeam-oauth',
+			\__( 'Status', 'solvebeam-oauth-server' ),
+			\__( 'Status', 'solvebeam-oauth-server' ),
+			'manage_options',
+			'solvebeam-oauth-status',
+			$this->render_status( ... )
+		);
+
 		$grants_hook = \add_submenu_page(
 			'solvebeam-oauth',
 			\__( 'Connections', 'solvebeam-oauth-server' ),
@@ -181,9 +207,19 @@ final class AdminPage {
 			$this->render_clients( ... )
 		);
 
+		$log_hook = \add_submenu_page(
+			'solvebeam-oauth',
+			\__( 'Log', 'solvebeam-oauth-server' ),
+			\__( 'Log', 'solvebeam-oauth-server' ),
+			'manage_options',
+			'solvebeam-oauth-log',
+			$this->render_log( ... )
+		);
+
 		// Actions run before any output, so they can redirect.
 		\add_action( 'load-' . $grants_hook, $this->handle_grant_actions( ... ) );
 		\add_action( 'load-' . $clients_hook, $this->handle_client_actions( ... ) );
+		\add_action( 'load-' . $log_hook, $this->handle_log_actions( ... ) );
 	}
 
 	/**
@@ -235,6 +271,23 @@ final class AdminPage {
 		}
 
 		$this->redirect( 'solvebeam-oauth-clients', $action );
+	}
+
+	/**
+	 * Clear the log.
+	 *
+	 * @return void
+	 */
+	private function handle_log_actions(): void {
+		if ( 'clear' !== $this->current_action() ) {
+			return;
+		}
+
+		\check_admin_referer( 'solvebeam_oauth_clear_log' );
+
+		$this->log->clear();
+
+		$this->redirect( 'solvebeam-oauth-log', 'cleared' );
 	}
 
 	/**
@@ -290,6 +343,7 @@ final class AdminPage {
 			'block'   => \__( 'Client blocked, and its connections revoked.', 'solvebeam-oauth-server' ),
 			'unblock' => \__( 'Client unblocked.', 'solvebeam-oauth-server' ),
 			'delete'  => \__( 'Client deleted, and its connections revoked.', 'solvebeam-oauth-server' ),
+			'cleared' => \__( 'Log cleared.', 'solvebeam-oauth-server' ),
 			default   => '',
 		};
 
@@ -321,6 +375,40 @@ final class AdminPage {
 		echo '<h1>' . \esc_html__( 'Dashboard', 'solvebeam-oauth-server' ) . '</h1>';
 
 		echo '<div class="metabox-holder">';
+
+		$this->render_postbox(
+			\__( 'Status', 'solvebeam-oauth-server' ),
+			function (): void {
+				$result = $this->self_check->last();
+
+				if ( null === $result ) {
+					\printf(
+						'<p>%s <a href="%s">%s</a></p>',
+						\esc_html__( 'Not checked in the past hour.', 'solvebeam-oauth-server' ),
+						\esc_url( self::url( 'solvebeam-oauth-status' ) ),
+						\esc_html__( 'Run the checks', 'solvebeam-oauth-server' )
+					);
+
+					return;
+				}
+
+				echo '<ul>';
+
+				foreach ( $result['checks'] as $check ) {
+					\printf( '<li>%s %s</li>', self::status_icon( $check['status'] ), \esc_html( $check['label'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The icon is escaped.
+				}
+
+				echo '</ul>';
+
+				\printf(
+					'<p>%s <a href="%s">%s</a></p>',
+					/* translators: %s: date and time */
+					\esc_html( \sprintf( \__( 'Checked on %s.', 'solvebeam-oauth-server' ), self::format_date( \gmdate( 'Y-m-d H:i:s', $result['time'] ) ) ) ),
+					\esc_url( self::url( 'solvebeam-oauth-status' ) ),
+					\esc_html__( 'View details', 'solvebeam-oauth-server' )
+				);
+			}
+		);
 
 		$this->render_postbox(
 			\__( 'At a glance', 'solvebeam-oauth-server' ),
@@ -447,6 +535,41 @@ final class AdminPage {
 		);
 
 		$this->render_postbox(
+			\__( 'Latest log entries', 'solvebeam-oauth-server' ),
+			function (): void {
+				$entries = $this->log->query( array(), 5, 1 );
+
+				if ( empty( $entries['items'] ) ) {
+					echo '<p>' . \esc_html__( 'No log entries.', 'solvebeam-oauth-server' ) . '</p>';
+
+					return;
+				}
+
+				$this->render_table(
+					array(
+						\__( 'Time', 'solvebeam-oauth-server' ),
+						\__( 'Level', 'solvebeam-oauth-server' ),
+						\__( 'Message', 'solvebeam-oauth-server' ),
+					),
+					\array_map(
+						fn( array $item ): array => array(
+							\esc_html( self::format_date( $item['created_at'], true ) ),
+							LogListTable::level_label( $item['level'] ),
+							\sprintf(
+								'<a href="%s">%s</a>',
+								\esc_url( self::url( 'solvebeam-oauth-log', array( 'id' => $item['id'] ) ) ),
+								\esc_html( LogListTable::message( $item ) )
+							),
+						),
+						$entries['items']
+					)
+				);
+
+				\printf( '<p><a href="%s">%s</a></p>', \esc_url( self::url( 'solvebeam-oauth-log' ) ), \esc_html__( 'View the log', 'solvebeam-oauth-server' ) );
+			}
+		);
+
+		$this->render_postbox(
 			\__( 'REST API endpoints', 'solvebeam-oauth-server' ),
 			function (): void {
 				// Only GET endpoints without required parameters get a link; the
@@ -523,6 +646,150 @@ final class AdminPage {
 		);
 
 		echo '</div></div>';
+	}
+
+	/**
+	 * Status icon of a self-check.
+	 *
+	 * @param string $status Status: good, recommended or critical.
+	 * @return string
+	 */
+	private static function status_icon( string $status ): string {
+		list( $icon, $color, $label ) = match ( $status ) {
+			'good'        => array( 'yes-alt', '#00a32a', \__( 'Good', 'solvebeam-oauth-server' ) ),
+			'recommended' => array( 'warning', '#dba617', \__( 'Recommended', 'solvebeam-oauth-server' ) ),
+			default       => array( 'dismiss', '#d63638', \__( 'Critical', 'solvebeam-oauth-server' ) ),
+		};
+
+		return \sprintf(
+			'<span class="dashicons dashicons-%s" style="color: %s;" title="%s"></span><span class="screen-reader-text">%s</span>',
+			\esc_attr( $icon ),
+			\esc_attr( $color ),
+			\esc_attr( $label ),
+			\esc_html( $label )
+		);
+	}
+
+	/**
+	 * Status page: runs the self-check.
+	 *
+	 * @return void
+	 */
+	private function render_status(): void {
+		$result = $this->self_check->run();
+
+		echo '<div class="wrap">';
+		echo '<h1 class="wp-heading-inline">' . \esc_html__( 'Status', 'solvebeam-oauth-server' ) . '</h1>';
+		\printf( ' <a href="%s" class="page-title-action">%s</a>', \esc_url( self::url( 'solvebeam-oauth-status' ) ), \esc_html__( 'Run again', 'solvebeam-oauth-server' ) );
+		echo '<hr class="wp-header-end">';
+
+		echo '<p>' . \esc_html__( 'These checks request the discovery URLs the way an OAuth client does, from this site to itself. A firewall or CDN (such as Cloudflare bot protection) may treat external clients differently, so if a client still can\'t connect, check the log: requests that never show up there were blocked before reaching WordPress.', 'solvebeam-oauth-server' ) . '</p>';
+
+		echo '<table class="widefat striped"><thead><tr>';
+		echo '<th scope="col" style="width: 2em;"></th>';
+		echo '<th scope="col">' . \esc_html__( 'Check', 'solvebeam-oauth-server' ) . '</th>';
+		echo '<th scope="col">' . \esc_html__( 'Result', 'solvebeam-oauth-server' ) . '</th>';
+		echo '</tr></thead><tbody>';
+
+		foreach ( $result['checks'] as $check ) {
+			echo '<tr>';
+			echo '<td>' . self::status_icon( $check['status'] ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The icon is escaped.
+			echo '<td><strong>' . \esc_html( $check['label'] ) . '</strong></td>';
+			echo '<td><p style="margin-top: 0;">' . \esc_html( $check['description'] ) . '</p>';
+
+			if ( ! empty( $check['details'] ) ) {
+				echo '<details><summary>' . \esc_html__( 'Details', 'solvebeam-oauth-server' ) . '</summary>';
+
+				foreach ( $check['details'] as $name => $value ) {
+					\printf( '<p><code>%s</code></p><pre style="white-space: pre-wrap; word-break: break-all; max-height: 15em; overflow: auto;">%s</pre>', \esc_html( (string) $name ), \esc_html( $value ) );
+				}
+
+				echo '</details>';
+			}
+
+			echo '</td></tr>';
+		}
+
+		echo '</tbody></table></div>';
+	}
+
+	/**
+	 * Log page: the list, or the details of one entry.
+	 *
+	 * @return void
+	 */
+	private function render_log(): void {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Filters only.
+		$id      = \absint( $_GET['id'] ?? 0 );
+		$filters = \array_filter(
+			array(
+				'level'      => \sanitize_key( \wp_unslash( $_GET['level'] ?? '' ) ),
+				'request_id' => \sanitize_text_field( \wp_unslash( $_GET['request_id'] ?? '' ) ),
+			)
+		);
+		// phpcs:enable
+
+		echo '<div class="wrap">';
+		echo '<h1 class="wp-heading-inline">' . \esc_html__( 'Log', 'solvebeam-oauth-server' ) . '</h1>';
+
+		if ( 0 !== $id || ! empty( $filters ) ) {
+			\printf( ' <a href="%s" class="page-title-action">%s</a>', \esc_url( self::url( 'solvebeam-oauth-log' ) ), \esc_html__( 'Show all', 'solvebeam-oauth-server' ) );
+		}
+
+		echo '<hr class="wp-header-end">';
+
+		$this->render_notice();
+
+		$entry = 0 === $id ? null : $this->log->get( $id );
+
+		if ( null !== $entry ) {
+			$context = (array) \json_decode( (string) $entry['context'], true );
+
+			$this->render_table(
+				array( \__( 'Field', 'solvebeam-oauth-server' ), \__( 'Value', 'solvebeam-oauth-server' ) ),
+				array(
+					array( \esc_html__( 'Time', 'solvebeam-oauth-server' ), \esc_html( self::format_date( $entry['created_at'], true ) ) ),
+					array( \esc_html__( 'Level', 'solvebeam-oauth-server' ), LogListTable::level_label( $entry['level'] ) ),
+					array( \esc_html__( 'Message', 'solvebeam-oauth-server' ), \esc_html( LogListTable::message( $entry ) ) ),
+					array(
+						\esc_html__( 'Request', 'solvebeam-oauth-server' ),
+						\sprintf(
+							'<a href="%s"><code>%s</code></a>',
+							\esc_url( self::url( 'solvebeam-oauth-log', array( 'request_id' => $entry['request_id'] ) ) ),
+							\esc_html( $entry['request_id'] )
+						),
+					),
+					array(
+						\esc_html__( 'Context', 'solvebeam-oauth-server' ),
+						\sprintf( '<pre style="white-space: pre-wrap; word-break: break-all; margin: 0;">%s</pre>', \esc_html( (string) \wp_json_encode( $context, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE ) ) ),
+					),
+				)
+			);
+
+			echo '</div>';
+
+			return;
+		}
+
+		require_once \ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
+
+		$table = new LogListTable( $this->log, $filters );
+		$table->prepare_items();
+
+		echo '<p>' . \esc_html__( 'Every OAuth-related request that reaches WordPress: discovery, registration, authorization, tokens, and REST requests answered with 401 or sent with an access token. Codes, tokens and passwords are never stored. Entries are kept for 7 days.', 'solvebeam-oauth-server' ) . '</p>';
+		echo '<p>' . \esc_html__( 'Can\'t a client connect and don\'t its requests show up here? Then something in front of WordPress blocks them, such as a firewall, a CDN like Cloudflare, or the web server.', 'solvebeam-oauth-server' ) . '</p>';
+
+		$table->views();
+
+		echo '<form method="post">';
+		\wp_nonce_field( 'solvebeam_oauth_clear_log' );
+		echo '<input type="hidden" name="action" value="clear">';
+		\submit_button( \__( 'Clear log', 'solvebeam-oauth-server' ), 'secondary', 'submit', false );
+		echo '</form>';
+
+		$table->display();
+
+		echo '</div>';
 	}
 
 	/**

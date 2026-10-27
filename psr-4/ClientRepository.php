@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace SolveBeam\WordPressOAuthServer;
 
+use Psr\Log\LoggerInterface;
+
 /**
  * Client repository class
  *
@@ -33,6 +35,19 @@ final class ClientRepository {
 	 * @var array<string, string>
 	 */
 	private array $metadata_expires_at = array();
+
+	/**
+	 * Construct.
+	 *
+	 * @param LoggerInterface $logger Logger.
+	 */
+	public function __construct(
+		/**
+		 * Logger.
+		 */
+		private readonly LoggerInterface $logger
+	) {
+	}
 
 	/**
 	 * Looks up a client: an https URL is a Client ID Metadata Document (the
@@ -235,6 +250,8 @@ final class ClientRepository {
 	private function fetch_metadata_document( string $url ): ?array {
 		// The client_id column holds at most 255 characters.
 		if ( \strlen( $url ) > 255 || '' === \trim( (string) \wp_parse_url( $url, \PHP_URL_PATH ), '/' ) ) {
+			$this->logger->notice( 'Client ID {client_id} is not a valid metadata document URL: too long or without path.', array( 'client_id' => $url ) );
+
 			return null;
 		}
 
@@ -250,21 +267,56 @@ final class ClientRepository {
 			)
 		);
 
-		if ( 200 !== \wp_remote_retrieve_response_code( $response ) ) {
+		if ( \is_wp_error( $response ) ) {
+			$this->logger->warning(
+				'Could not fetch the client metadata document {client_id}: {error}',
+				array(
+					'client_id' => $url,
+					'error'     => $response->get_error_message(),
+				)
+			);
+
 			return null;
 		}
 
-		$document      = \json_decode( \wp_remote_retrieve_body( $response ), true );
+		$status = (int) \wp_remote_retrieve_response_code( $response );
+
+		if ( 200 !== $status ) {
+			$this->logger->warning(
+				'The client metadata document {client_id} returned HTTP {status}.',
+				array(
+					'client_id' => $url,
+					'status'    => $status,
+					'body'      => \wp_remote_retrieve_body( $response ),
+				)
+			);
+
+			return null;
+		}
+
+		$body          = \wp_remote_retrieve_body( $response );
+		$document      = \json_decode( $body, true );
 		$redirect_uris = $document['redirect_uris'] ?? null;
 
-		if (
-			! \is_array( $document )
-			|| ( $document['client_id'] ?? null ) !== $url
-			|| ! \is_string( $document['client_name'] ?? null )
-			|| ! \is_array( $redirect_uris )
-			|| empty( $redirect_uris )
-			|| \count( $redirect_uris ) !== \count( \array_filter( $redirect_uris, RedirectUri::is_valid( ... ) ) )
-		) {
+		$reason = match ( true ) {
+			! \is_array( $document )                       => 'not a JSON object',
+			( $document['client_id'] ?? null ) !== $url     => 'its client_id does not match the URL',
+			! \is_string( $document['client_name'] ?? null ) => 'client_name is missing',
+			! \is_array( $redirect_uris ) || empty( $redirect_uris ) => 'redirect_uris is missing',
+			\count( $redirect_uris ) !== \count( \array_filter( $redirect_uris, RedirectUri::is_valid( ... ) ) ) => 'redirect_uris contains an invalid URI',
+			default                                        => null,
+		};
+
+		if ( null !== $reason ) {
+			$this->logger->warning(
+				'The client metadata document {client_id} is invalid: {reason}.',
+				array(
+					'client_id' => $url,
+					'reason'    => $reason,
+					'body'      => $body,
+				)
+			);
+
 			return null;
 		}
 
