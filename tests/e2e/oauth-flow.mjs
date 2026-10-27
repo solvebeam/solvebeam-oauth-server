@@ -207,9 +207,10 @@ async function runFlow( flow ) {
 	expect( 200 === refreshed.status && refreshed.body.access_token, `Refresh failed: ${ JSON.stringify( refreshed.body ) }` );
 	expect( 200 === ( await getWithToken( resourceUrl, refreshed.body.access_token ) ).status, 'Resource refused the refreshed access token.' );
 
+	// A used refresh token keeps working for a minute: a grace period for clients that refresh twice at once.
 	const reused = await token( { grant_type: 'refresh_token', refresh_token: issued.body.refresh_token, client_id: clientId } );
-	expect( 400 === reused.status, 'The old refresh token still works after rotation.' );
-	console.log( '  the old refresh token is refused' );
+	expect( 200 === reused.status, `The old refresh token is refused within the grace period: ${ JSON.stringify( reused.body ) }` );
+	console.log( '  the old refresh token still works within the grace period' );
 
 	console.log( `\n✓ ${ flow.toUpperCase() } flow works end to end.` );
 }

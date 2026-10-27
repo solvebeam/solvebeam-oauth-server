@@ -60,7 +60,7 @@ Four custom tables, created and upgraded automatically (no activation hook neede
 | --- | --- |
 | `{prefix}solvebeam_oauth_clients` | Clients registered via DCR, and CIMD clients once a user approved them. `metadata` holds the full client metadata as JSON (the DCR request or the CIMD document); for CIMD clients the row also caches that document. Blocked clients can't be authorized. |
 | `{prefix}solvebeam_oauth_grants` | Connections: a user's approval of a client ("Allow"), for one resource (RFC 8707), or empty for the whole REST API. Every approval is its own grant, so the same app on two devices can be revoked separately. |
-| `{prefix}solvebeam_oauth_tokens` | Access tokens (1 hour) and refresh tokens (30 days), stored as SHA-256 hash only. Refresh tokens rotate on use. |
+| `{prefix}solvebeam_oauth_tokens` | Access tokens (1 hour) and refresh tokens (30 days), stored as SHA-256 hash only. Refresh tokens rotate on use; a used refresh token keeps working for one minute. |
 | `{prefix}solvebeam_oauth_log` | The log, see [Log](#log). Kept for 7 days. |
 
 Authorization codes (2 minutes, single use) stay in transients. A daily cron job deletes expired tokens, revoked or expired grants after 30 days, and log entries after 7 days. Deleting a WordPress user deletes their grants.
@@ -120,6 +120,7 @@ What to do:
 - **Only public clients.** No client secrets yet, so no confidential clients (for example Zapier or ChatGPT Actions). The `client_type` and `client_secret_hash` columns are reserved for this.
 - **No OpenID Connect.** The metadata is served as `openid-configuration` because clients look for it there, but no ID tokens are issued and the key set is empty.
 - **DCR registrations accumulate**, and anyone can register a client. Delete unused ones under Authorizations → Clients. Clients using CIMD are only stored once a user approved them.
+- **A used refresh token keeps working for one minute.** RFC 9700 ([section 4.14.2](https://www.rfc-editor.org/rfc/rfc9700#section-4.14.2)) requires refresh token rotation for public clients, without a grace period. This grace period is a deviation, as in Auth0 and Okta: without it, a client that refreshes twice at once or loses a refresh response gets `invalid_grant` and loses its connection.
 - **An access token stays valid until it expires after a refresh.** Revoking the connection invalidates all its tokens immediately.
 
 ## Development

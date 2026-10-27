@@ -17,7 +17,8 @@ namespace SolveBeam\WordPressOAuthServer;
  *
  * Authorization codes live in transients: they last two minutes and are used
  * once. Access and refresh tokens live in the tokens table, as SHA-256 hash
- * only, and belong to a grant.
+ * only, and belong to a grant. Refresh tokens rotate: a used refresh token
+ * keeps working for a short grace period only.
  *
  * Tokens carry a prefix (`solvebeam_oauth_access_token_`,
  * `solvebeam_oauth_refresh_token_`), so bearer tokens of other plugins can be
@@ -35,6 +36,22 @@ final class TokenStore {
 	 * Refresh token lifetime in seconds.
 	 */
 	private const REFRESH_TOKEN_TTL = 30 * \DAY_IN_SECONDS;
+
+	/**
+	 * How long a used refresh token keeps working, in seconds.
+	 *
+	 * RFC 9700 section 4.14.2 requires refresh token rotation for public
+	 * clients: "the authorization server issues a new refresh token with every
+	 * access token refresh response. The previous refresh token is
+	 * invalidated". It mentions no grace period, and neither does OAuth 2.1
+	 * (draft-ietf-oauth-v2-1, section 4.3.1). This grace period is our own
+	 * deviation, as in Auth0 ("reuse interval") and Okta ("grace period"):
+	 * clients that refresh twice at once, or lose the response of a refresh,
+	 * would otherwise lose their grant.
+	 *
+	 * @link https://www.rfc-editor.org/rfc/rfc9700#section-4.14.2
+	 */
+	private const REFRESH_TOKEN_GRACE_PERIOD = \MINUTE_IN_SECONDS;
 
 	/**
 	 * Authorization code lifetime in seconds.
@@ -104,34 +121,84 @@ final class TokenStore {
 	 * @return Grant|null
 	 */
 	public function get_access_token( string $token ): ?array {
-		return $this->find_grant( $token, 'access' );
+		global $wpdb;
+
+		if ( ! \str_starts_with( $token, 'solvebeam_oauth_access_token_' ) ) {
+			return null;
+		}
+
+		$grant = $wpdb->get_row(
+			$wpdb->prepare(
+				<<<'SQL'
+					SELECT g.id, g.user_id, g.client_id, g.resource, g.last_used_at
+					FROM %i t INNER JOIN %i g ON g.id = t.grant_id
+					WHERE t.token_hash = %s AND t.type = 'access' AND t.expires_at > %s AND g.revoked_at IS NULL
+					SQL,
+				Database::table( 'tokens' ),
+				Database::table( 'grants' ),
+				$this->hash( $token ),
+				\gmdate( 'Y-m-d H:i:s' )
+			),
+			\ARRAY_A
+		);
+
+		return \is_array( $grant ) ? $grant : null;
 	}
 
 	/**
-	 * Refresh token rotation: the refresh token is used up, and the grant gets
-	 * a fresh access + refresh token pair.
+	 * Find a refresh token, also when it is used, expired or its grant is
+	 * revoked, so the token endpoint can log why it refuses it.
 	 *
-	 * @param string $token     Refresh token.
-	 * @param string $client_id Client ID, must match the grant.
-	 * @return array{access_token: string, token_type: string, expires_in: int, refresh_token: string}|null
+	 * @param string $token Refresh token.
+	 * @return array{id: string, grant_id: string, client_id: string, expires_at: string, used_at: string|null, revoked_at: string|null}|null
 	 */
-	public function refresh( string $token, string $client_id ): ?array {
+	public function find_refresh_token( string $token ): ?array {
 		global $wpdb;
 
-		$grant = $this->find_grant( $token, 'refresh' );
-
-		if ( null === $grant || $client_id !== $grant['client_id'] ) {
+		if ( ! \str_starts_with( $token, 'solvebeam_oauth_refresh_token_' ) ) {
 			return null;
 		}
 
-		// Only one of two concurrent refreshes with the same token wins.
-		$deleted = $wpdb->delete( Database::table( 'tokens' ), array( 'token_hash' => $this->hash( $token ) ) );
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				<<<'SQL'
+					SELECT t.id, t.grant_id, g.client_id, t.expires_at, t.used_at, g.revoked_at
+					FROM %i t INNER JOIN %i g ON g.id = t.grant_id
+					WHERE t.token_hash = %s AND t.type = 'refresh'
+					SQL,
+				Database::table( 'tokens' ),
+				Database::table( 'grants' ),
+				$this->hash( $token )
+			),
+			\ARRAY_A
+		);
 
-		if ( 1 !== $deleted ) {
-			return null;
-		}
+		return \is_array( $row ) ? $row : null;
+	}
 
-		return $this->issue( (int) $grant['id'] );
+	/**
+	 * Use a refresh token (rotation, RFC 9700 section 4.14.2): from now on
+	 * it only works during REFRESH_TOKEN_GRACE_PERIOD.
+	 *
+	 * @param int $id Token ID.
+	 * @return bool True on the first use, false when it was used before.
+	 */
+	public function use_refresh_token( int $id ): bool {
+		global $wpdb;
+
+		$now = \time();
+
+		$updated = $wpdb->query(
+			$wpdb->prepare(
+				'UPDATE %i SET used_at = %s, expires_at = LEAST(expires_at, %s) WHERE id = %d AND used_at IS NULL',
+				Database::table( 'tokens' ),
+				\gmdate( 'Y-m-d H:i:s', $now ),
+				\gmdate( 'Y-m-d H:i:s', $now + self::REFRESH_TOKEN_GRACE_PERIOD ),
+				$id
+			)
+		);
+
+		return 1 === $updated;
 	}
 
 	/**
@@ -166,41 +233,6 @@ final class TokenStore {
 		global $wpdb;
 
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE expires_at < %s', Database::table( 'tokens' ), \gmdate( 'Y-m-d H:i:s' ) ) );
-	}
-
-	/**
-	 * Find the active grant of a token.
-	 *
-	 * @param string $token Token.
-	 * @param string $type  Token type: access or refresh.
-	 * @return Grant|null
-	 */
-	private function find_grant( string $token, string $type ): ?array {
-		global $wpdb;
-
-		$prefix = 'access' === $type ? 'solvebeam_oauth_access_token_' : 'solvebeam_oauth_refresh_token_';
-
-		if ( ! \str_starts_with( $token, $prefix ) ) {
-			return null;
-		}
-
-		$now = \gmdate( 'Y-m-d H:i:s' );
-
-		$grant = $wpdb->get_row(
-			$wpdb->prepare(
-				'SELECT g.id, g.user_id, g.client_id, g.resource, g.last_used_at
-				FROM %i t INNER JOIN %i g ON g.id = t.grant_id
-				WHERE t.token_hash = %s AND t.type = %s AND t.expires_at > %s AND g.revoked_at IS NULL',
-				Database::table( 'tokens' ),
-				Database::table( 'grants' ),
-				$this->hash( $token ),
-				$type,
-				$now
-			),
-			\ARRAY_A
-		);
-
-		return \is_array( $grant ) ? $grant : null;
 	}
 
 	/**
