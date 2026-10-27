@@ -51,7 +51,7 @@ final class RedirectUri {
 	 * @return bool
 	 */
 	public static function is_loopback_host( mixed $host ): bool {
-		return \in_array( $host, array( 'localhost', '127.0.0.1', '[::1]' ), true );
+		return \in_array( $host, [ 'localhost', '127.0.0.1', '[::1]' ], true );
 	}
 
 	/**

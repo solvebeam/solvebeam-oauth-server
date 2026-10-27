@@ -47,13 +47,13 @@ final class GrantRepository {
 
 		$wpdb->insert(
 			Database::table( 'grants' ),
-			array(
+			[
 				'user_id'    => $user_id,
 				'client_id'  => $client_id,
 				'resource'   => $resource_url,
 				'created_at' => \gmdate( 'Y-m-d H:i:s' ),
 				'expires_at' => \gmdate( 'Y-m-d H:i:s' ),
-			)
+			]
 		);
 
 		return (int) $wpdb->insert_id;
@@ -72,7 +72,7 @@ final class GrantRepository {
 			return;
 		}
 
-		$wpdb->update( Database::table( 'grants' ), array( 'last_used_at' => \gmdate( 'Y-m-d H:i:s' ) ), array( 'id' => (int) $grant['id'] ) );
+		$wpdb->update( Database::table( 'grants' ), [ 'last_used_at' => \gmdate( 'Y-m-d H:i:s' ) ], [ 'id' => (int) $grant['id'] ] );
 	}
 
 	/**
@@ -85,7 +85,7 @@ final class GrantRepository {
 	public function extend( int $grant_id, string $expires_at ): void {
 		global $wpdb;
 
-		$wpdb->update( Database::table( 'grants' ), array( 'expires_at' => $expires_at ), array( 'id' => $grant_id ) );
+		$wpdb->update( Database::table( 'grants' ), [ 'expires_at' => $expires_at ], [ 'id' => $grant_id ] );
 	}
 
 	/**
@@ -99,7 +99,7 @@ final class GrantRepository {
 	public function revoke( array $grant_ids ): void {
 		global $wpdb;
 
-		$grant_ids = \array_values( \array_filter( \array_map( 'intval', $grant_ids ) ) );
+		$grant_ids = \array_values( \array_filter( \array_map( intval( ... ), $grant_ids ) ) );
 
 		if ( empty( $grant_ids ) ) {
 			return;
@@ -169,7 +169,7 @@ final class GrantRepository {
 			)
 		);
 
-		$wpdb->delete( Database::table( 'grants' ), array( 'user_id' => $user_id ) );
+		$wpdb->delete( Database::table( 'grants' ), [ 'user_id' => $user_id ] );
 	}
 
 	/**
@@ -185,10 +185,10 @@ final class GrantRepository {
 			\ARRAY_A
 		);
 
-		return array(
+		return [
 			'grants' => (int) ( $row['grants'] ?? 0 ),
 			'users'  => (int) ( $row['users'] ?? 0 ),
-		);
+		];
 	}
 
 	/**
@@ -202,8 +202,8 @@ final class GrantRepository {
 	public function query( array $filters, int $per_page, int $page ): array {
 		global $wpdb;
 
-		$where = array( '1=1' );
-		$args  = array();
+		$where = [ '1=1' ];
+		$args  = [];
 
 		if ( ! empty( $filters['user_id'] ) ) {
 			$where[] = 'g.user_id = %d';
@@ -225,7 +225,7 @@ final class GrantRepository {
 				Database::table( 'grants' ),
 				Database::table( 'clients' ),
 				...$args,
-				...array( $per_page, ( $page - 1 ) * $per_page )
+				...[ $per_page, ( $page - 1 ) * $per_page ]
 			),
 			\ARRAY_A
 		);
@@ -233,9 +233,9 @@ final class GrantRepository {
 		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i g WHERE $where", Database::table( 'grants' ), ...$args ) );
 		// phpcs:enable
 
-		return array(
+		return [
 			'items' => $items,
 			'total' => $total,
-		);
+		];
 	}
 }

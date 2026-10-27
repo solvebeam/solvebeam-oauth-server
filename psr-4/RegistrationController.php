@@ -23,7 +23,7 @@ use WP_REST_Response;
  * ID Metadata Document support; the MCP spec keeps DCR for backwards
  * compatibility only.
  */
-final class RegistrationController {
+final readonly class RegistrationController {
 	/**
 	 * Construct.
 	 *
@@ -34,11 +34,11 @@ final class RegistrationController {
 		/**
 		 * Client repository.
 		 */
-		private readonly ClientRepository $clients,
+		private ClientRepository $clients,
 		/**
 		 * Logger.
 		 */
-		private readonly LoggerInterface $logger
+		private LoggerInterface $logger
 	) {
 	}
 
@@ -60,11 +60,11 @@ final class RegistrationController {
 		\register_rest_route(
 			'solvebeam-oauth/v1',
 			'/register',
-			array(
+			[
 				'methods'             => 'POST',
 				'callback'            => $this->register( ... ),
 				'permission_callback' => '__return_true',
-			)
+			]
 		);
 	}
 
@@ -76,7 +76,7 @@ final class RegistrationController {
 	 */
 	private function register( WP_REST_Request $request ): WP_REST_Response {
 		$body          = (array) $request->get_json_params();
-		$redirect_uris = \array_values( (array) ( $body['redirect_uris'] ?? array() ) );
+		$redirect_uris = \array_values( (array) ( $body['redirect_uris'] ?? [] ) );
 
 		// The full request is stored as the client's metadata, so cap its size
 		// like a Client ID Metadata Document.
@@ -90,13 +90,13 @@ final class RegistrationController {
 		if ( null !== $reason ) {
 			$this->logger->notice(
 				'Client registration refused: {reason}.',
-				array(
+				[
 					'reason'        => $reason,
 					'redirect_uris' => $redirect_uris,
-				)
+				]
 			);
 
-			return new WP_REST_Response( array( 'error' => 'invalid_client_metadata' ), 400 );
+			return new WP_REST_Response( [ 'error' => 'invalid_client_metadata' ], 400 );
 		}
 
 		$client_id = 'solvebeam_oauth_client_' . TokenStore::random_token( 12 );
@@ -109,40 +109,40 @@ final class RegistrationController {
 			$client_name = (string) \wp_parse_url( $redirect_uris[0], \PHP_URL_HOST );
 		}
 
-		$client = array(
+		$client = [
 			'client_name'   => $client_name,
 			'redirect_uris' => $redirect_uris,
 			'metadata'      => $body,
-		);
+		];
 
 		// A client that only redirects to https is a web app that can keep a
 		// secret, so it gets one, whatever token_endpoint_auth_method it asked
 		// for (the server may choose, RFC 7591 §3.2.1). Copilot Studio asks for
 		// none, but only refreshes tokens with a secret. Loopback clients are
 		// native apps (RFC 8252) and stay public.
-		$is_confidential = array() === \array_filter( $redirect_uris, fn( string $uri ) => 'https' !== \wp_parse_url( $uri, \PHP_URL_SCHEME ) );
+		$is_confidential = [] === \array_filter( $redirect_uris, fn( string $uri ) => 'https' !== \wp_parse_url( $uri, \PHP_URL_SCHEME ) );
 		$client_secret   = $is_confidential ? 'solvebeam_oauth_client_secret_' . TokenStore::random_token() : null;
 
 		$this->clients->save( $client_id, $client, RegistrationType::Dcr, $client_secret );
 
 		$this->logger->info(
 			'Registered client {client_name} as {client_id}.',
-			array(
+			[
 				'client_id'     => $client_id,
 				'client_name'   => $client_name,
 				'client_type'   => $is_confidential ? 'confidential' : 'public',
 				'redirect_uris' => $redirect_uris,
-			)
+			]
 		);
 
-		$response = array(
+		$response = [
 			'client_id'                  => $client_id,
 			'client_name'                => $client['client_name'],
 			'redirect_uris'              => $client['redirect_uris'],
-			'grant_types'                => array( 'authorization_code', 'refresh_token' ),
-			'response_types'             => array( 'code' ),
+			'grant_types'                => [ 'authorization_code', 'refresh_token' ],
+			'response_types'             => [ 'code' ],
 			'token_endpoint_auth_method' => 'none',
-		);
+		];
 
 		if ( null !== $client_secret ) {
 			$response['token_endpoint_auth_method'] = 'client_secret_post';

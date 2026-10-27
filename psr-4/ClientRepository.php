@@ -34,7 +34,7 @@ final class ClientRepository {
 	 *
 	 * @var array<string, string>
 	 */
-	private array $metadata_expires_at = array();
+	private array $metadata_expires_at = [];
 
 	/**
 	 * Construct.
@@ -101,11 +101,11 @@ final class ClientRepository {
 	 * @return Client
 	 */
 	private function to_client( array $row ): array {
-		return array(
+		return [
 			'client_name'   => $row['client_name'],
 			'redirect_uris' => (array) \json_decode( $row['redirect_uris'], true ),
 			'metadata'      => (array) \json_decode( (string) $row['metadata'], true ),
-		);
+		];
 	}
 
 	/**
@@ -170,10 +170,10 @@ final class ClientRepository {
 	public function save( string $client_id, array $client, RegistrationType $registration_type, ?string $client_secret = null ): void {
 		global $wpdb;
 
-		$data = array(
+		$data = [
 			'client_name'   => $client['client_name'],
 			'redirect_uris' => (string) \wp_json_encode( \array_values( $client['redirect_uris'] ) ),
-		);
+		];
 
 		// Never overwrite stored metadata with nothing.
 		if ( ! empty( $client['metadata'] ) ) {
@@ -185,7 +185,7 @@ final class ClientRepository {
 		}
 
 		if ( null !== $this->find( $client_id ) ) {
-			$wpdb->update( Database::table( 'clients' ), $data, array( 'client_id' => $client_id ) );
+			$wpdb->update( Database::table( 'clients' ), $data, [ 'client_id' => $client_id ] );
 
 			return;
 		}
@@ -197,11 +197,11 @@ final class ClientRepository {
 
 		$wpdb->insert(
 			Database::table( 'clients' ),
-			$data + array(
+			$data + [
 				'client_id'         => $client_id,
 				'registration_type' => $registration_type->value,
 				'created_at'        => \gmdate( 'Y-m-d H:i:s' ),
-			)
+			]
 		);
 	}
 
@@ -215,7 +215,7 @@ final class ClientRepository {
 	public function set_status( string $client_id, ClientStatus $status ): void {
 		global $wpdb;
 
-		$wpdb->update( Database::table( 'clients' ), array( 'status' => $status->value ), array( 'client_id' => $client_id ) );
+		$wpdb->update( Database::table( 'clients' ), [ 'status' => $status->value ], [ 'client_id' => $client_id ] );
 	}
 
 	/**
@@ -227,7 +227,7 @@ final class ClientRepository {
 	public function delete( string $client_id ): void {
 		global $wpdb;
 
-		$wpdb->delete( Database::table( 'clients' ), array( 'client_id' => $client_id ) );
+		$wpdb->delete( Database::table( 'clients' ), [ 'client_id' => $client_id ] );
 	}
 
 	/**
@@ -240,7 +240,7 @@ final class ClientRepository {
 
 		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT status, COUNT(*) AS total FROM %i GROUP BY status', Database::table( 'clients' ) ), \ARRAY_A );
 
-		return \array_map( 'intval', \array_column( $rows, 'total', 'status' ) );
+		return \array_map( intval( ... ), \array_column( $rows, 'total', 'status' ) );
 	}
 
 	/**
@@ -269,10 +269,10 @@ final class ClientRepository {
 			\ARRAY_A
 		);
 
-		return array(
+		return [
 			'items' => $items,
 			'total' => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $clients ) ),
-		);
+		];
 	}
 
 	/**
@@ -287,7 +287,7 @@ final class ClientRepository {
 	private function fetch_metadata_document( string $url ): ?array {
 		// The client_id column holds at most 255 characters.
 		if ( \strlen( $url ) > 255 || '' === \trim( (string) \wp_parse_url( $url, \PHP_URL_PATH ), '/' ) ) {
-			$this->logger->notice( 'Client ID {client_id} is not a valid metadata document URL: too long or without path.', array( 'client_id' => $url ) );
+			$this->logger->notice( 'Client ID {client_id} is not a valid metadata document URL: too long or without path.', [ 'client_id' => $url ] );
 
 			return null;
 		}
@@ -296,21 +296,21 @@ final class ClientRepository {
 		// redirects, a short timeout and a small size cap limit abuse further.
 		$response = \wp_safe_remote_get(
 			$url,
-			array(
+			[
 				'timeout'             => 5,
 				'redirection'         => 0,
 				'limit_response_size' => 10 * \KB_IN_BYTES,
-				'headers'             => array( 'Accept' => 'application/json' ),
-			)
+				'headers'             => [ 'Accept' => 'application/json' ],
+			]
 		);
 
 		if ( \is_wp_error( $response ) ) {
 			$this->logger->warning(
 				'Could not fetch the client metadata document {client_id}: {error}',
-				array(
+				[
 					'client_id' => $url,
 					'error'     => $response->get_error_message(),
-				)
+				]
 			);
 
 			return null;
@@ -321,11 +321,11 @@ final class ClientRepository {
 		if ( 200 !== $status ) {
 			$this->logger->warning(
 				'The client metadata document {client_id} returned HTTP {status}.',
-				array(
+				[
 					'client_id' => $url,
 					'status'    => $status,
 					'body'      => \wp_remote_retrieve_body( $response ),
-				)
+				]
 			);
 
 			return null;
@@ -347,21 +347,21 @@ final class ClientRepository {
 		if ( null !== $reason ) {
 			$this->logger->warning(
 				'The client metadata document {client_id} is invalid: {reason}.',
-				array(
+				[
 					'client_id' => $url,
 					'reason'    => $reason,
 					'body'      => $body,
-				)
+				]
 			);
 
 			return null;
 		}
 
-		$client = array(
+		$client = [
 			'client_name'   => \sanitize_text_field( $document['client_name'] ),
 			'redirect_uris' => \array_values( $redirect_uris ),
 			'metadata'      => $document,
-		);
+		];
 
 		// Respect Cache-Control max-age, within 5 minutes to 1 day.
 		\preg_match( '/max-age=(\d+)/', (string) \wp_remote_retrieve_header( $response, 'cache-control' ), $max_age );

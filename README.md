@@ -4,7 +4,7 @@ An OAuth 2.1 server for the WordPress REST API. Apps and AI agents, such as MCP 
 
 The plugin is both sides of OAuth in one: the authorization server (login, consent, tokens) and the resource server (accepting those tokens on the REST API). It doesn't let users log in to WordPress with another provider, and it isn't an identity provider for single sign-on (no OpenID Connect ID tokens).
 
-**Requirements:** WordPress 6.9+, PHP 8.2+, and **pretty permalinks** (anything but "Plain"). The OAuth issuer URL lives under `/wp-json/` and can't contain a `?rest_route=` query string.
+**Requirements:** WordPress 6.9+, PHP 8.3+, and **pretty permalinks** (anything but "Plain"). The OAuth issuer URL lives under `/wp-json/` and can't contain a `?rest_route=` query string.
 
 ## How it works
 

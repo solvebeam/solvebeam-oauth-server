@@ -37,10 +37,10 @@ final class ClientsListTable extends WP_List_Table {
 		private readonly ClientRepository $clients
 	) {
 		parent::__construct(
-			array(
+			[
 				'singular' => 'client',
 				'plural'   => 'clients',
-			)
+			]
 		);
 	}
 
@@ -54,13 +54,13 @@ final class ClientsListTable extends WP_List_Table {
 		$result   = $this->clients->query( $per_page, $this->get_pagenum() );
 
 		$this->items           = $result['items'];
-		$this->_column_headers = array( $this->get_columns(), array(), array(), 'client_name' );
+		$this->_column_headers = [ $this->get_columns(), [], [], 'client_name' ];
 
 		$this->set_pagination_args(
-			array(
+			[
 				'total_items' => $result['total'],
 				'per_page'    => $per_page,
-			)
+			]
 		);
 	}
 
@@ -70,14 +70,14 @@ final class ClientsListTable extends WP_List_Table {
 	 * @return array<string, string>
 	 */
 	public function get_columns(): array {
-		return array(
+		return [
 			'client_name'       => \__( 'Name', 'solvebeam-oauth-server' ),
 			'registration_type' => \__( 'Registration', 'solvebeam-oauth-server' ),
 			'redirect_uris'     => \__( 'Redirects to', 'solvebeam-oauth-server' ),
 			'active_grants'     => \__( 'Connections', 'solvebeam-oauth-server' ),
 			'created_at'        => \__( 'Added', 'solvebeam-oauth-server' ),
 			'status'            => \__( 'Status', 'solvebeam-oauth-server' ),
-		);
+		];
 	}
 
 	/**
@@ -101,10 +101,10 @@ final class ClientsListTable extends WP_List_Table {
 	protected function column_client_name( $item ): string {
 		$blocked = ClientStatus::Blocked->value === $item['status'];
 
-		$actions = array(
+		$actions = [
 			'status' => $this->action_link( $blocked ? 'unblock' : 'block', $item['client_id'], $blocked ? \__( 'Unblock', 'solvebeam-oauth-server' ) : \__( 'Block', 'solvebeam-oauth-server' ) ),
 			'delete' => $this->action_link( 'delete', $item['client_id'], \__( 'Delete', 'solvebeam-oauth-server' ), 'submitdelete' ),
-		);
+		];
 
 		return \sprintf(
 			'<strong><a href="%s" title="%s">%s</a></strong>%s',
@@ -184,7 +184,7 @@ final class ClientsListTable extends WP_List_Table {
 	 * @return string
 	 */
 	private function grants_url( array $item ): string {
-		return AdminPage::url( 'solvebeam-oauth-connections', array( 'client_id' => $item['client_id'] ) );
+		return AdminPage::url( 'solvebeam-oauth-connections', [ 'client_id' => $item['client_id'] ] );
 	}
 
 	/**
@@ -203,10 +203,10 @@ final class ClientsListTable extends WP_List_Table {
 				\wp_nonce_url(
 					AdminPage::url(
 						'solvebeam-oauth-clients',
-						array(
+						[
 							'action' => $action,
 							'client' => $client_id,
-						)
+						]
 					),
 					'bulk-clients'
 				)

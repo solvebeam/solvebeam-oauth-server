@@ -18,7 +18,7 @@ namespace SolveBeam\WordPressOAuthServer;
  * Adds the self-check to Tools → Site Health, as one test with the worst
  * status of all checks.
  */
-final class SiteHealth {
+final readonly class SiteHealth {
 	/**
 	 * Construct.
 	 *
@@ -28,7 +28,7 @@ final class SiteHealth {
 		/**
 		 * Self-check.
 		 */
-		private readonly SelfCheck $self_check
+		private SelfCheck $self_check
 	) {
 	}
 
@@ -48,10 +48,10 @@ final class SiteHealth {
 	 * @return array<string, array<string, mixed>>
 	 */
 	private function add_test( array $tests ): array {
-		$tests['direct']['solvebeam_oauth_discovery'] = array(
+		$tests['direct']['solvebeam_oauth_discovery'] = [
 			'label' => \__( 'OAuth discovery', 'solvebeam-oauth-server' ),
 			'test'  => $this->test( ... ),
-		);
+		];
 
 		return $tests;
 	}
@@ -82,15 +82,15 @@ final class SiteHealth {
 			);
 		}
 
-		return array(
+		return [
 			'label'       => 'good' === $status
 				? \__( 'OAuth discovery works', 'solvebeam-oauth-server' )
 				: \__( 'OAuth discovery may not work for all clients', 'solvebeam-oauth-server' ),
 			'status'      => $status,
-			'badge'       => array(
+			'badge'       => [
 				'label' => \__( 'Security', 'solvebeam-oauth-server' ),
 				'color' => 'blue',
-			),
+			],
 			'description' => '<ul>' . $items . '</ul>',
 			'actions'     => \sprintf(
 				'<p><a href="%s">%s</a></p>',
@@ -98,6 +98,6 @@ final class SiteHealth {
 				\esc_html__( 'View the OAuth status', 'solvebeam-oauth-server' )
 			),
 			'test'        => 'solvebeam_oauth_discovery',
-		);
+		];
 	}
 }

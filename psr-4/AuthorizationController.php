@@ -21,7 +21,7 @@ use WP_REST_Response;
  *
  * Authorization endpoint: WordPress login, user consent, PKCE.
  */
-final class AuthorizationController {
+final readonly class AuthorizationController {
 	/**
 	 * Construct.
 	 *
@@ -33,15 +33,15 @@ final class AuthorizationController {
 		/**
 		 * Client repository.
 		 */
-		private readonly ClientRepository $clients,
+		private ClientRepository $clients,
 		/**
 		 * Token store.
 		 */
-		private readonly TokenStore $tokens,
+		private TokenStore $tokens,
 		/**
 		 * Logger.
 		 */
-		private readonly LoggerInterface $logger
+		private LoggerInterface $logger
 	) {
 	}
 
@@ -63,11 +63,11 @@ final class AuthorizationController {
 		\register_rest_route(
 			'solvebeam-oauth/v1',
 			'/authorize',
-			array(
-				'methods'             => array( 'GET', 'POST' ),
+			[
+				'methods'             => [ 'GET', 'POST' ],
 				'callback'            => $this->authorize( ... ),
 				'permission_callback' => '__return_true',
-			)
+			]
 		);
 	}
 
@@ -97,11 +97,11 @@ final class AuthorizationController {
 		if ( null !== $reason ) {
 			$this->logger->notice(
 				'Authorization request refused: {reason}.',
-				array(
+				[
 					'reason'       => $reason,
 					'client_id'    => $client_id,
 					'redirect_uri' => $redirect_uri,
-				)
+				]
 			);
 
 			return new WP_REST_Response( 'Invalid authorization request.', 400 );
@@ -114,18 +114,18 @@ final class AuthorizationController {
 		if ( '' !== $resource && null === BearerTokenAuthentication::resource_route( $resource ) ) {
 			$this->logger->notice(
 				'Authorization request refused: resource {resource} is not a REST route of this site.',
-				array(
+				[
 					'client_id' => $client_id,
 					'resource'  => $resource,
-				)
+				]
 			);
 
 			$this->redirect_to_client(
 				$redirect_uri,
-				array(
+				[
 					'error' => 'invalid_target',
 					'state' => $state,
-				)
+				]
 			);
 		}
 
@@ -143,7 +143,7 @@ final class AuthorizationController {
 		if ( ! \is_user_logged_in() ) {
 			// Not auth_redirect(): it checks the admin-path cookie, which the
 			// browser doesn't send to /wp-json/, causing a login loop.
-			$return_url = \add_query_arg( \array_map( 'rawurlencode', $request->get_query_params() ), \rest_url( 'solvebeam-oauth/v1/authorize' ) );
+			$return_url = \add_query_arg( \array_map( rawurlencode( ... ), $request->get_query_params() ), \rest_url( 'solvebeam-oauth/v1/authorize' ) );
 
 			\wp_safe_redirect( \wp_login_url( $return_url ) );
 			exit;
@@ -157,18 +157,18 @@ final class AuthorizationController {
 			if ( empty( $_POST['solvebeam_oauth_approve'] ) ) {
 				$this->logger->info(
 					'User {user_id} denied client {client_id}.',
-					array(
+					[
 						'user_id'   => \get_current_user_id(),
 						'client_id' => $client_id,
-					)
+					]
 				);
 
 				$this->redirect_to_client(
 					$redirect_uri,
-					array(
+					[
 						'error' => 'access_denied',
 						'state' => $state,
-					)
+					]
 				);
 			}
 
@@ -178,30 +178,30 @@ final class AuthorizationController {
 			}
 
 			$code = $this->tokens->create_code(
-				array(
+				[
 					'user_id'        => \get_current_user_id(),
 					'client_id'      => $client_id,
 					'redirect_uri'   => $redirect_uri,
 					'code_challenge' => $code_challenge,
 					'resource'       => $resource,
-				)
+				]
 			);
 
 			$this->logger->info(
 				'User {user_id} allowed client {client_id}.',
-				array(
+				[
 					'user_id'   => \get_current_user_id(),
 					'client_id' => $client_id,
 					'resource'  => $resource,
-				)
+				]
 			);
 
 			$this->redirect_to_client(
 				$redirect_uri,
-				array(
+				[
 					'code'  => $code,
 					'state' => $state,
-				)
+				]
 			);
 		}
 
@@ -303,7 +303,7 @@ final class AuthorizationController {
 	 * @return never
 	 */
 	private function redirect_to_client( string $redirect_uri, array $args ): never {
-		$args = \array_map( 'rawurlencode', \array_filter( $args, fn( $value ) => '' !== $value ) );
+		$args = \array_map( rawurlencode( ... ), \array_filter( $args, fn( $value ) => '' !== $value ) );
 
 		\wp_redirect( \add_query_arg( $args, $redirect_uri ) ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect
 		exit;

@@ -20,29 +20,29 @@ add_filter(
 			return $response;
 		}
 
-		return array(
-			'headers'  => array(
+		return [
+			'headers'  => [
 				'content-type'  => 'application/json',
 				'cache-control' => 'max-age=300',
-			),
+			],
 			'body'     => wp_json_encode(
-				array(
+				[
 					'client_id'                  => $client_id,
 					'client_name'                => 'SolveBeam OAuth Server e2e test (CIMD)',
 					// No port: loopback redirects may use any port (RFC 8252 §7.3).
-					'redirect_uris'              => array( 'http://localhost/callback' ),
-					'grant_types'                => array( 'authorization_code', 'refresh_token' ),
-					'response_types'             => array( 'code' ),
+					'redirect_uris'              => [ 'http://localhost/callback' ],
+					'grant_types'                => [ 'authorization_code', 'refresh_token' ],
+					'response_types'             => [ 'code' ],
 					'token_endpoint_auth_method' => 'none',
-				)
+				]
 			),
-			'response' => array(
+			'response' => [
 				'code'    => 200,
 				'message' => 'OK',
-			),
-			'cookies'  => array(),
+			],
+			'cookies'  => [],
 			'filename' => null,
-		);
+		];
 	},
 	10,
 	3

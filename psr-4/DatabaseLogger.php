@@ -35,7 +35,7 @@ final class DatabaseLogger extends AbstractLogger {
 	 *
 	 * @var string
 	 */
-	private string $request_id;
+	private readonly string $request_id;
 
 	/**
 	 * Construct.
@@ -50,7 +50,7 @@ final class DatabaseLogger extends AbstractLogger {
 	 * @return array<string>
 	 */
 	public static function levels(): array {
-		return array(
+		return [
 			LogLevel::EMERGENCY,
 			LogLevel::ALERT,
 			LogLevel::CRITICAL,
@@ -59,7 +59,7 @@ final class DatabaseLogger extends AbstractLogger {
 			LogLevel::NOTICE,
 			LogLevel::INFO,
 			LogLevel::DEBUG,
-		);
+		];
 	}
 
 	/**
@@ -75,7 +75,7 @@ final class DatabaseLogger extends AbstractLogger {
 	 * @return void
 	 * @throws InvalidArgumentException For an unknown level.
 	 */
-	public function log( $level, $message, array $context = array() ): void {
+	public function log( $level, $message, array $context = [] ): void {
 		if ( ! \in_array( $level, self::levels(), true ) ) {
 			throw new InvalidArgumentException( \sprintf( 'Unknown log level: %s', \esc_html( \is_scalar( $level ) ? (string) $level : \gettype( $level ) ) ) );
 		}
@@ -84,13 +84,13 @@ final class DatabaseLogger extends AbstractLogger {
 
 		$wpdb->insert(
 			Database::table( 'log' ),
-			array(
+			[
 				'created_at' => \gmdate( 'Y-m-d H:i:s' ),
 				'level'      => $level,
 				'message'    => \mb_substr( (string) $message, 0, 1000 ),
 				'context'    => empty( $context ) ? null : (string) \wp_json_encode( $this->normalize( $context ), \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_PARTIAL_OUTPUT_ON_ERROR ),
 				'request_id' => $this->request_id,
-			)
+			]
 		);
 	}
 
@@ -105,11 +105,11 @@ final class DatabaseLogger extends AbstractLogger {
 	 */
 	private function normalize( mixed $value, int $depth = 0 ): mixed {
 		if ( $value instanceof Throwable ) {
-			return array(
+			return [
 				'class'   => $value::class,
 				'message' => $value->getMessage(),
 				'file'    => $value->getFile() . ':' . $value->getLine(),
-			);
+			];
 		}
 
 		if ( $value instanceof Stringable ) {
@@ -132,7 +132,7 @@ final class DatabaseLogger extends AbstractLogger {
 			return '…';
 		}
 
-		$result = array();
+		$result = [];
 
 		foreach ( $value as $key => $item ) {
 			$result[ $key ] = $this->normalize( $item, $depth + 1 );
@@ -149,7 +149,7 @@ final class DatabaseLogger extends AbstractLogger {
 	 * @return string
 	 */
 	public static function interpolate( string $message, array $context ): string {
-		$replace = array();
+		$replace = [];
 
 		foreach ( $context as $key => $value ) {
 			if ( \is_scalar( $value ) || null === $value ) {
@@ -171,10 +171,10 @@ final class DatabaseLogger extends AbstractLogger {
 	public function query( array $filters, int $per_page, int $page ): array {
 		global $wpdb;
 
-		$where = array( '1 = 1' );
-		$args  = array( Database::table( 'log' ) );
+		$where = [ '1 = 1' ];
+		$args  = [ Database::table( 'log' ) ];
 
-		foreach ( array( 'level', 'request_id' ) as $key ) {
+		foreach ( [ 'level', 'request_id' ] as $key ) {
 			if ( isset( $filters[ $key ] ) && '' !== $filters[ $key ] ) {
 				$where[] = $key . ' = %s';
 				$args[]  = $filters[ $key ];
@@ -189,16 +189,16 @@ final class DatabaseLogger extends AbstractLogger {
 		$items = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT * FROM %i WHERE $where ORDER BY id DESC LIMIT %d OFFSET %d",
-				\array_merge( $args, array( $per_page, ( $page - 1 ) * $per_page ) )
+				\array_merge( $args, [ $per_page, ( $page - 1 ) * $per_page ] )
 			),
 			\ARRAY_A
 		);
 		// phpcs:enable
 
-		return array(
+		return [
 			'items' => $items,
 			'total' => $total,
-		);
+		];
 	}
 
 	/**
@@ -211,7 +211,7 @@ final class DatabaseLogger extends AbstractLogger {
 
 		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT level, COUNT(*) AS total FROM %i GROUP BY level', Database::table( 'log' ) ), \ARRAY_A );
 
-		return \array_map( 'intval', \array_column( $rows, 'total', 'level' ) );
+		return \array_map( intval( ... ), \array_column( $rows, 'total', 'level' ) );
 	}
 
 	/**

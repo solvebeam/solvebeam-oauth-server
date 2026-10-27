@@ -15,6 +15,10 @@ phpcs.xml.dist
 
 phpstan.neon.dist
 
+/rector.php
+
+/rector.php
+
 /blueprint.json
 
 /dev/
@@ -28,3 +32,5 @@ phpstan.neon.dist
 /build/
 
 /node_modules/
+
+/wp-content/

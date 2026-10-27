@@ -108,13 +108,13 @@ final class RequestLogger {
 			default        => LogLevel::INFO,
 		};
 
-		$context = array(
+		$context = [
 			'method'           => $method,
 			'path'             => $path,
 			'status'           => $status,
 			'url'              => $uri,
 			'rest_route'       => $rest_route,
-			'ip'               => \sanitize_text_field( \wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) ),
+			'ip'               => \sanitize_text_field( \wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) ), // phpcs:ignore WordPressVIPMinimum.Variables.ServerVariables.UserControlledHeaders, WordPressVIPMinimum.Variables.RestrictedVariables.cache_constraints___SERVER__REMOTE_ADDR__ -- Only logged.
 			'user_agent'       => $this->request_header( 'User-Agent' ),
 			'user_id'          => \did_action( 'set_current_user' ) ? \get_current_user_id() : 0,
 			'duration_ms'      => isset( $_SERVER['REQUEST_TIME_FLOAT'] ) ? (int) \round( ( \microtime( true ) - (float) $_SERVER['REQUEST_TIME_FLOAT'] ) * 1000 ) : null,
@@ -122,9 +122,9 @@ final class RequestLogger {
 			'request_body'     => 'POST' === $method ? $this->request_body() : null,
 			'response_headers' => $headers,
 			'response_error'   => $status >= 400 ? $this->rest_data : null,
-		);
+		];
 
-		$this->logger->log( $level, '{method} {path} {status}', \array_filter( $context, fn( $value ) => null !== $value && '' !== $value && array() !== $value ) );
+		$this->logger->log( $level, '{method} {path} {status}', \array_filter( $context, fn( $value ) => null !== $value && '' !== $value && [] !== $value ) );
 	}
 
 	/**
@@ -137,7 +137,7 @@ final class RequestLogger {
 		$key = \strtoupper( \str_replace( '-', '_', $name ) );
 
 		// PHP exposes these without the HTTP_ prefix.
-		if ( ! \in_array( $key, array( 'CONTENT_TYPE', 'CONTENT_LENGTH' ), true ) ) {
+		if ( ! \in_array( $key, [ 'CONTENT_TYPE', 'CONTENT_LENGTH' ], true ) ) {
 			$key = 'HTTP_' . $key;
 		}
 
@@ -153,9 +153,9 @@ final class RequestLogger {
 	 * @return array<string, string>
 	 */
 	private function request_headers(): array {
-		$headers = array();
+		$headers = [];
 
-		foreach ( array( 'Accept', 'Authorization', 'Content-Type', 'Origin', 'Referer', 'MCP-Protocol-Version', 'X-Forwarded-For', 'X-Forwarded-Proto', 'CF-Connecting-IP', 'CF-IPCountry', 'CF-Ray' ) as $name ) {
+		foreach ( [ 'Accept', 'Authorization', 'Content-Type', 'Origin', 'Referer', 'MCP-Protocol-Version', 'X-Forwarded-For', 'X-Forwarded-Proto', 'CF-Connecting-IP', 'CF-IPCountry', 'CF-Ray' ] as $name ) {
 			$value = $this->request_header( $name );
 
 			if ( '' !== $value ) {
@@ -195,12 +195,12 @@ final class RequestLogger {
 	 * @return array<string, string>
 	 */
 	private function response_headers(): array {
-		$headers = array();
+		$headers = [];
 
 		foreach ( \headers_list() as $header ) {
-			list( $name, $value ) = \array_map( 'trim', \explode( ':', $header, 2 ) + array( '', '' ) );
+			[$name, $value] = \array_map( trim( ... ), \explode( ':', $header, 2 ) + [ '', '' ] );
 
-			if ( \in_array( \strtolower( $name ), array( 'location', 'www-authenticate', 'content-type' ), true ) ) {
+			if ( \in_array( \strtolower( $name ), [ 'location', 'www-authenticate', 'content-type' ], true ) ) {
 				$headers[ $name ] = $value;
 			}
 		}

@@ -61,41 +61,41 @@ final class DiscoveryController {
 		\register_rest_route(
 			'solvebeam-oauth/v1',
 			'/oauth-protected-resource(?P<resource>/.+)',
-			array(
+			[
 				'methods'             => 'GET',
 				'callback'            => $this->protected_resource_metadata( ... ),
 				'permission_callback' => '__return_true',
-			)
+			]
 		);
 
 		\register_rest_route(
 			'solvebeam-oauth/v1',
 			'/.well-known/oauth-authorization-server',
-			array(
+			[
 				'methods'             => 'GET',
 				'callback'            => $this->authorization_server_metadata( ... ),
 				'permission_callback' => '__return_true',
-			)
+			]
 		);
 
 		\register_rest_route(
 			'solvebeam-oauth/v1',
 			'/.well-known/openid-configuration',
-			array(
+			[
 				'methods'             => 'GET',
 				'callback'            => $this->authorization_server_metadata( ... ),
 				'permission_callback' => '__return_true',
-			)
+			]
 		);
 
 		\register_rest_route(
 			'solvebeam-oauth/v1',
 			'/jwks',
-			array(
+			[
 				'methods'             => 'GET',
-				'callback'            => fn() => new WP_REST_Response( array( 'keys' => array() ) ),
+				'callback'            => fn() => new WP_REST_Response( [ 'keys' => [] ] ),
 				'permission_callback' => '__return_true',
-			)
+			]
 		);
 	}
 
@@ -111,15 +111,15 @@ final class DiscoveryController {
 		$route = (string) $request->get_param( 'resource' );
 
 		if ( ! BearerTokenAuthentication::route_exists( $route ) ) {
-			return new WP_REST_Response( array( 'error' => 'not_found' ), 404 );
+			return new WP_REST_Response( [ 'error' => 'not_found' ], 404 );
 		}
 
 		return new WP_REST_Response(
-			array(
+			[
 				'resource'                 => \rest_url( \ltrim( $route, '/' ) ),
-				'authorization_servers'    => array( $this->issuer() ),
-				'bearer_methods_supported' => array( 'header' ),
-			)
+				'authorization_servers'    => [ $this->issuer() ],
+				'bearer_methods_supported' => [ 'header' ],
+			]
 		);
 	}
 
@@ -130,22 +130,22 @@ final class DiscoveryController {
 	 */
 	private function authorization_server_metadata(): WP_REST_Response {
 		return new WP_REST_Response(
-			array(
+			[
 				'issuer'                                => $this->issuer(),
 				'authorization_endpoint'                => \rest_url( 'solvebeam-oauth/v1/authorize' ),
 				'token_endpoint'                        => \rest_url( 'solvebeam-oauth/v1/token' ),
 				'registration_endpoint'                 => \rest_url( 'solvebeam-oauth/v1/register' ),
-				'response_types_supported'              => array( 'code' ),
-				'grant_types_supported'                 => array( 'authorization_code', 'refresh_token' ),
-				'code_challenge_methods_supported'      => array( 'S256' ),
-				'token_endpoint_auth_methods_supported' => array( 'client_secret_post', 'none' ),
+				'response_types_supported'              => [ 'code' ],
+				'grant_types_supported'                 => [ 'authorization_code', 'refresh_token' ],
+				'code_challenge_methods_supported'      => [ 'S256' ],
+				'token_endpoint_auth_methods_supported' => [ 'client_secret_post', 'none' ],
 				'client_id_metadata_document_supported' => true,
 				// Required by OIDC discovery schema validation in MCP clients. We never
 				// issue ID tokens (no `openid` scope), so the key set stays empty.
 				'jwks_uri'                              => \rest_url( 'solvebeam-oauth/v1/jwks' ),
-				'subject_types_supported'               => array( 'public' ),
-				'id_token_signing_alg_values_supported' => array( 'RS256' ),
-			)
+				'subject_types_supported'               => [ 'public' ],
+				'id_token_signing_alg_values_supported' => [ 'RS256' ],
+			]
 		);
 	}
 
@@ -158,10 +158,10 @@ final class DiscoveryController {
 	 * @return void
 	 */
 	private function reject_root_discovery_probes(): void {
-		$path = (string) \wp_parse_url( \add_query_arg( array() ), \PHP_URL_PATH );
+		$path = (string) \wp_parse_url( \add_query_arg( [] ), \PHP_URL_PATH );
 
 		if ( \str_starts_with( $path, '/.well-known/oauth-' ) || \str_starts_with( $path, '/.well-known/openid-configuration' ) ) {
-			\wp_send_json( array( 'error' => 'not_found' ), 404 );
+			\wp_send_json( [ 'error' => 'not_found' ], 404 );
 		}
 	}
 }

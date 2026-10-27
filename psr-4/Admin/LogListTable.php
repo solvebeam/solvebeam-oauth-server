@@ -40,10 +40,10 @@ final class LogListTable extends WP_List_Table {
 		private readonly array $filters
 	) {
 		parent::__construct(
-			array(
+			[
 				'singular' => 'entry',
 				'plural'   => 'entries',
-			)
+			]
 		);
 	}
 
@@ -84,13 +84,13 @@ final class LogListTable extends WP_List_Table {
 		$result   = $this->log->query( $this->filters, $per_page, $this->get_pagenum() );
 
 		$this->items           = $result['items'];
-		$this->_column_headers = array( $this->get_columns(), array(), array(), 'message' );
+		$this->_column_headers = [ $this->get_columns(), [], [], 'message' ];
 
 		$this->set_pagination_args(
-			array(
+			[
 				'total_items' => $result['total'],
 				'per_page'    => $per_page,
-			)
+			]
 		);
 	}
 
@@ -100,12 +100,12 @@ final class LogListTable extends WP_List_Table {
 	 * @return array<string, string>
 	 */
 	public function get_columns(): array {
-		return array(
+		return [
 			'created_at' => \__( 'Time', 'solvebeam-oauth-server' ),
 			'level'      => \__( 'Level', 'solvebeam-oauth-server' ),
 			'message'    => \__( 'Message', 'solvebeam-oauth-server' ),
 			'request_id' => \__( 'Request', 'solvebeam-oauth-server' ),
-		);
+		];
 	}
 
 	/**
@@ -117,7 +117,7 @@ final class LogListTable extends WP_List_Table {
 		$counts  = $this->log->count_by_level();
 		$current = $this->filters['level'] ?? '';
 
-		$views = array(
+		$views = [
 			'all' => \sprintf(
 				'<a href="%s"%s>%s <span class="count">(%s)</span></a>',
 				\esc_url( AdminPage::url( 'solvebeam-oauth-log' ) ),
@@ -125,7 +125,7 @@ final class LogListTable extends WP_List_Table {
 				\esc_html__( 'All', 'solvebeam-oauth-server' ),
 				\esc_html( \number_format_i18n( \array_sum( $counts ) ) )
 			),
-		);
+		];
 
 		foreach ( DatabaseLogger::levels() as $level ) {
 			if ( empty( $counts[ $level ] ) ) {
@@ -134,7 +134,7 @@ final class LogListTable extends WP_List_Table {
 
 			$views[ $level ] = \sprintf(
 				'<a href="%s"%s>%s <span class="count">(%s)</span></a>',
-				\esc_url( AdminPage::url( 'solvebeam-oauth-log', array( 'level' => $level ) ) ),
+				\esc_url( AdminPage::url( 'solvebeam-oauth-log', [ 'level' => $level ] ) ),
 				$current === $level ? ' class="current" aria-current="page"' : '',
 				\esc_html( \ucfirst( $level ) ),
 				\esc_html( \number_format_i18n( $counts[ $level ] ) )
@@ -182,7 +182,7 @@ final class LogListTable extends WP_List_Table {
 	protected function column_message( $item ): string {
 		return \sprintf(
 			'<a href="%s">%s</a>',
-			\esc_url( AdminPage::url( 'solvebeam-oauth-log', array( 'id' => $item['id'] ) ) ),
+			\esc_url( AdminPage::url( 'solvebeam-oauth-log', [ 'id' => $item['id'] ] ) ),
 			\esc_html( self::message( $item ) )
 		);
 	}
@@ -196,7 +196,7 @@ final class LogListTable extends WP_List_Table {
 	protected function column_request_id( $item ): string {
 		return \sprintf(
 			'<a href="%s" title="%s"><code>%s</code></a>',
-			\esc_url( AdminPage::url( 'solvebeam-oauth-log', array( 'request_id' => $item['request_id'] ) ) ),
+			\esc_url( AdminPage::url( 'solvebeam-oauth-log', [ 'request_id' => $item['request_id'] ] ) ),
 			\esc_attr__( 'Show all entries of this request', 'solvebeam-oauth-server' ),
 			\esc_html( \substr( $item['request_id'], 0, 8 ) )
 		);

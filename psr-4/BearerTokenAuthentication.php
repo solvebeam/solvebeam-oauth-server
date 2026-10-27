@@ -214,16 +214,16 @@ final class BearerTokenAuthentication {
 		if ( null !== $reason ) {
 			$this->logger->notice(
 				'Access token {token} refused: {reason}.',
-				array(
+				[
 					'reason'    => $reason,
 					'token'     => $this->tokens->fingerprint( $token ),
 					'client_id' => $grant['client_id'] ?? null,
 					'user_id'   => $grant['user_id'] ?? null,
 					'grant_id'  => $grant['id'] ?? null,
-				)
+				]
 			);
 
-			$this->error = new WP_Error( 'solvebeam_oauth_invalid_token', \__( 'The access token is invalid or expired.', 'solvebeam-oauth-server' ), array( 'status' => 401 ) );
+			$this->error = new WP_Error( 'solvebeam_oauth_invalid_token', \__( 'The access token is invalid or expired.', 'solvebeam-oauth-server' ), [ 'status' => 401 ] );
 
 			return null;
 		}
@@ -231,14 +231,14 @@ final class BearerTokenAuthentication {
 		if ( ! $this->is_resource( $grant['resource'] ) ) {
 			$this->logger->notice(
 				'Access token refused: issued for {resource}, not for this route.',
-				array(
+				[
 					'resource'  => $grant['resource'],
 					'client_id' => $grant['client_id'],
 					'user_id'   => $grant['user_id'],
-				)
+				]
 			);
 
-			$this->error = new WP_Error( 'solvebeam_oauth_invalid_token', \__( 'The access token is not valid for this resource.', 'solvebeam-oauth-server' ), array( 'status' => 401 ) );
+			$this->error = new WP_Error( 'solvebeam_oauth_invalid_token', \__( 'The access token is not valid for this resource.', 'solvebeam-oauth-server' ), [ 'status' => 401 ] );
 
 			return null;
 		}

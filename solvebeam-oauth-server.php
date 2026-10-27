@@ -13,7 +13,7 @@
  * Description:       OAuth 2.1 server for the WordPress REST API: let apps and AI agents act on behalf of a user, with PKCE, Client ID Metadata Documents and dynamic client registration.
  * Version:           0.1.0
  * Requires at least: 6.9
- * Requires PHP:      8.2
+ * Requires PHP:      8.3
  * Author:            SolveBeam
  * Author URI:        https://www.solvebeam.com/
  * Text Domain:       solvebeam-oauth-server

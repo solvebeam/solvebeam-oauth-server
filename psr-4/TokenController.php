@@ -22,7 +22,7 @@ use WP_REST_Response;
  * Token endpoint: authorization code + PKCE verifier, and refresh token
  * rotation.
  */
-final class TokenController {
+final readonly class TokenController {
 	/**
 	 * Construct.
 	 *
@@ -35,19 +35,19 @@ final class TokenController {
 		/**
 		 * Client repository.
 		 */
-		private readonly ClientRepository $clients,
+		private ClientRepository $clients,
 		/**
 		 * Token store.
 		 */
-		private readonly TokenStore $tokens,
+		private TokenStore $tokens,
 		/**
 		 * Grant repository.
 		 */
-		private readonly GrantRepository $grants,
+		private GrantRepository $grants,
 		/**
 		 * Logger.
 		 */
-		private readonly LoggerInterface $logger
+		private LoggerInterface $logger
 	) {
 	}
 
@@ -69,11 +69,11 @@ final class TokenController {
 		\register_rest_route(
 			'solvebeam-oauth/v1',
 			'/token',
-			array(
+			[
 				'methods'             => 'POST',
 				'callback'            => $this->token( ... ),
 				'permission_callback' => '__return_true',
-			)
+			]
 		);
 	}
 
@@ -128,7 +128,7 @@ final class TokenController {
 
 			$grant_id = $this->grants->create( $data['user_id'], $data['client_id'], $data['resource'] );
 
-			return $this->issue( $grant_id, $client_id, array( 'resource' => $data['resource'] ) );
+			return $this->issue( $grant_id, $client_id, [ 'resource' => $data['resource'] ] );
 		}
 
 		if ( 'refresh_token' === $grant_type ) {
@@ -152,15 +152,15 @@ final class TokenController {
 			if ( ! $this->tokens->use_refresh_token( (int) $token['id'], (int) $token['grant_id'] ) ) {
 				$this->logger->notice(
 					'Client {client_id} used a refresh token again; no newer refresh token was used yet, so it still works.',
-					array(
+					[
 						'client_id' => $client_id,
 						'grant_id'  => $token['grant_id'],
 						'used_at'   => $token['used_at'],
-					)
+					]
 				);
 			}
 
-			return $this->issue( (int) $token['grant_id'], $client_id, array( 'refresh_token_used' => $this->tokens->fingerprint( $refresh_token ) ) );
+			return $this->issue( (int) $token['grant_id'], $client_id, [ 'refresh_token_used' => $this->tokens->fingerprint( $refresh_token ) ] );
 		}
 
 		return $this->error( 'unsupported_grant_type', 'grant_type must be authorization_code or refresh_token', $client_id );
@@ -180,12 +180,12 @@ final class TokenController {
 
 		$this->logger->info(
 			'Issued tokens to client {client_id} for grant {grant_id}.',
-			array(
+			[
 				'client_id'            => $client_id,
 				'grant_id'             => $grant_id,
 				'access_token_issued'  => $this->tokens->fingerprint( $tokens['access_token'] ),
 				'refresh_token_issued' => $this->tokens->fingerprint( $tokens['refresh_token'] ),
-			) + $context
+			] + $context
 		);
 
 		return $this->token_response( $tokens );
@@ -214,14 +214,14 @@ final class TokenController {
 	private function error( string $error, string $reason, string $client_id, int $status = 400 ): WP_REST_Response {
 		$this->logger->notice(
 			'Token request refused with {error}: {reason}.',
-			array(
+			[
 				'error'     => $error,
 				'reason'    => $reason,
 				'client_id' => $client_id,
-			)
+			]
 		);
 
-		return new WP_REST_Response( array( 'error' => $error ), $status );
+		return new WP_REST_Response( [ 'error' => $error ], $status );
 	}
 
 	/**

@@ -32,16 +32,16 @@ final class SelfCheck {
 	 * @return Result
 	 */
 	public function run(): array {
-		$result = array(
+		$result = [
 			'time'   => \time(),
-			'checks' => array(
+			'checks' => [
 				'permalinks'           => $this->check_permalinks(),
 				'authorization_server' => $this->check_metadata( 'oauth-authorization-server' ),
 				'openid_configuration' => $this->check_metadata( 'openid-configuration' ),
 				'protected_resource'   => $this->check_protected_resource(),
 				'root_probes'          => $this->check_root_probes(),
-			),
-		);
+			],
+		];
 
 		\set_transient( 'solvebeam_oauth_self_check', $result, \HOUR_IN_SECONDS );
 
@@ -77,8 +77,8 @@ final class SelfCheck {
 	 * @param array<Response>|array<string, string> $details     Details: responses, or name/value pairs.
 	 * @return Check
 	 */
-	private function result( string $label, string $status, string $description, array $details = array() ): array {
-		$flat = array();
+	private function result( string $label, string $status, string $description, array $details = [] ): array {
+		$flat = [];
 
 		foreach ( $details as $key => $detail ) {
 			if ( \is_array( $detail ) ) {
@@ -90,12 +90,12 @@ final class SelfCheck {
 			}
 		}
 
-		return array(
+		return [
 			'label'       => $label,
 			'status'      => $status,
 			'description' => $description,
 			'details'     => $flat,
-		);
+		];
 	}
 
 	/**
@@ -107,34 +107,34 @@ final class SelfCheck {
 	private function fetch( string $url ): array {
 		$response = \wp_remote_get(
 			$url,
-			array(
+			[
 				'timeout'     => 10,
 				'redirection' => 0,
-				'headers'     => array( 'Accept' => 'application/json' ),
+				'headers'     => [ 'Accept' => 'application/json' ],
 				/** This filter is documented in wp-includes/class-wp-http-streams.php */
 				'sslverify'   => \apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core filter, as in Site Health's loopback test.
-			)
+			]
 		);
 
 		if ( \is_wp_error( $response ) ) {
-			return array(
+			return [
 				'url'              => $url,
 				'status'           => 0,
 				'content_type'     => '',
 				'body'             => '',
 				'www_authenticate' => '',
 				'error'            => $response->get_error_message(),
-			);
+			];
 		}
 
-		return array(
+		return [
 			'url'              => $url,
 			'status'           => (int) \wp_remote_retrieve_response_code( $response ),
 			'content_type'     => (string) \wp_remote_retrieve_header( $response, 'content-type' ),
 			'body'             => \wp_remote_retrieve_body( $response ),
 			'www_authenticate' => (string) \wp_remote_retrieve_header( $response, 'www-authenticate' ),
 			'error'            => '',
-		);
+		];
 	}
 
 	/**
@@ -161,7 +161,7 @@ final class SelfCheck {
 			return $this->result( $label, 'critical', \__( 'Permalinks are set to "Plain". OAuth discovery needs URLs under /wp-json/; choose any other permalink structure under Settings → Permalinks.', 'solvebeam-oauth-server' ) );
 		}
 
-		return $this->result( $label, 'good', \__( 'Permalinks are enabled, so all OAuth endpoints live under /wp-json/.', 'solvebeam-oauth-server' ), array( \__( 'Issuer', 'solvebeam-oauth-server' ) => $this->issuer() ) );
+		return $this->result( $label, 'good', \__( 'Permalinks are enabled, so all OAuth endpoints live under /wp-json/.', 'solvebeam-oauth-server' ), [ \__( 'Issuer', 'solvebeam-oauth-server' ) => $this->issuer() ] );
 	}
 
 	/**
@@ -177,18 +177,18 @@ final class SelfCheck {
 		$data     = $this->json( $response );
 
 		if ( '' !== $response['error'] ) {
-			return $this->result( $label, 'recommended', \__( 'The site could not reach itself (loopback request). This says nothing yet about external clients; check the log after connecting one.', 'solvebeam-oauth-server' ), array( $response ) );
+			return $this->result( $label, 'recommended', \__( 'The site could not reach itself (loopback request). This says nothing yet about external clients; check the log after connecting one.', 'solvebeam-oauth-server' ), [ $response ] );
 		}
 
 		if ( 200 !== $response['status'] || null === $data ) {
-			return $this->result( $label, 'critical', \__( 'The metadata did not come back as JSON with status 200. Clients can\'t find the authorization server.', 'solvebeam-oauth-server' ), array( $response ) );
+			return $this->result( $label, 'critical', \__( 'The metadata did not come back as JSON with status 200. Clients can\'t find the authorization server.', 'solvebeam-oauth-server' ), [ $response ] );
 		}
 
 		if ( ( $data['issuer'] ?? null ) !== $this->issuer() ) {
-			return $this->result( $label, 'critical', \__( 'The issuer in the metadata doesn\'t match its URL. Clients reject such metadata; a proxy or CDN may be changing the host or scheme.', 'solvebeam-oauth-server' ), array( $response ) );
+			return $this->result( $label, 'critical', \__( 'The issuer in the metadata doesn\'t match its URL. Clients reject such metadata; a proxy or CDN may be changing the host or scheme.', 'solvebeam-oauth-server' ), [ $response ] );
 		}
 
-		return $this->result( $label, 'good', \__( 'The metadata is served as JSON, with the right issuer.', 'solvebeam-oauth-server' ), array( $response ) );
+		return $this->result( $label, 'good', \__( 'The metadata is served as JSON, with the right issuer.', 'solvebeam-oauth-server' ), [ $response ] );
 	}
 
 	/**
@@ -202,21 +202,21 @@ final class SelfCheck {
 		$response = $this->fetch( \rest_url( 'wp/v2/users/me' ) );
 
 		if ( '' !== $response['error'] ) {
-			return $this->result( $label, 'recommended', \__( 'The site could not reach itself (loopback request). This says nothing yet about external clients; check the log after connecting one.', 'solvebeam-oauth-server' ), array( $response ) );
+			return $this->result( $label, 'recommended', \__( 'The site could not reach itself (loopback request). This says nothing yet about external clients; check the log after connecting one.', 'solvebeam-oauth-server' ), [ $response ] );
 		}
 
 		if ( 401 !== $response['status'] || ! \preg_match( '/resource_metadata="([^"]+)"/', $response['www_authenticate'], $matches ) ) {
-			return $this->result( $label, 'critical', \__( 'A REST route without token didn\'t answer 401 with a WWW-Authenticate header pointing to the resource metadata. Clients then don\'t know where to log in; a security plugin, proxy or the web server may be removing the header.', 'solvebeam-oauth-server' ), array( $response ) );
+			return $this->result( $label, 'critical', \__( 'A REST route without token didn\'t answer 401 with a WWW-Authenticate header pointing to the resource metadata. Clients then don\'t know where to log in; a security plugin, proxy or the web server may be removing the header.', 'solvebeam-oauth-server' ), [ $response ] );
 		}
 
 		$metadata = $this->fetch( $matches[1] );
 		$data     = $this->json( $metadata );
 
-		if ( 200 !== $metadata['status'] || null === $data || ! \in_array( $this->issuer(), (array) ( $data['authorization_servers'] ?? array() ), true ) ) {
-			return $this->result( $label, 'critical', \__( 'The resource metadata didn\'t come back as JSON naming this site\'s issuer.', 'solvebeam-oauth-server' ), array( $response, $metadata ) );
+		if ( 200 !== $metadata['status'] || null === $data || ! \in_array( $this->issuer(), (array) ( $data['authorization_servers'] ?? [] ), true ) ) {
+			return $this->result( $label, 'critical', \__( 'The resource metadata didn\'t come back as JSON naming this site\'s issuer.', 'solvebeam-oauth-server' ), [ $response, $metadata ] );
 		}
 
-		return $this->result( $label, 'good', \__( 'A REST route without token answers 401 and points to its resource metadata, which names this site\'s issuer.', 'solvebeam-oauth-server' ), array( $response, $metadata ) );
+		return $this->result( $label, 'good', \__( 'A REST route without token answers 401 and points to its resource metadata, which names this site\'s issuer.', 'solvebeam-oauth-server' ), [ $response, $metadata ] );
 	}
 
 	/**
@@ -232,10 +232,10 @@ final class SelfCheck {
 		$path  = (string) \wp_parse_url( $this->issuer(), \PHP_URL_PATH );
 		$base  = (string) \wp_parse_url( \home_url(), \PHP_URL_SCHEME ) . '://' . (string) \wp_parse_url( \home_url(), \PHP_URL_HOST ) . ( \wp_parse_url( \home_url(), \PHP_URL_PORT ) ? ':' . \wp_parse_url( \home_url(), \PHP_URL_PORT ) : '' );
 
-		$responses = array(
+		$responses = [
 			$this->fetch( $base . '/.well-known/oauth-authorization-server' . $path ),
 			$this->fetch( $base . '/.well-known/openid-configuration' . $path ),
-		);
+		];
 
 		$status = 'good';
 

@@ -28,7 +28,7 @@ use SolveBeam\WordPressOAuthServer\SelfCheck;
  * @phpstan-import-type GrantRow from GrantRepository
  * @phpstan-import-type Result from SelfCheck
  */
-final class AdminPage {
+final readonly class AdminPage {
 	/**
 	 * Construct.
 	 *
@@ -41,19 +41,19 @@ final class AdminPage {
 		/**
 		 * Client repository.
 		 */
-		private readonly ClientRepository $clients,
+		private ClientRepository $clients,
 		/**
 		 * Grant repository.
 		 */
-		private readonly GrantRepository $grants,
+		private GrantRepository $grants,
 		/**
 		 * Log.
 		 */
-		private readonly DatabaseLogger $log,
+		private DatabaseLogger $log,
 		/**
 		 * Self-check.
 		 */
-		private readonly SelfCheck $self_check
+		private SelfCheck $self_check
 	) {
 	}
 
@@ -89,7 +89,7 @@ final class AdminPage {
 			\esc_html__( 'Dashboard', 'solvebeam-oauth-server' )
 		);
 
-		return \array_merge( array( 'dashboard' => $dashboard ), $links );
+		return \array_merge( [ 'dashboard' => $dashboard ], $links );
 	}
 
 	/**
@@ -99,8 +99,8 @@ final class AdminPage {
 	 * @param array<string, int|string> $args Query arguments.
 	 * @return string
 	 */
-	public static function url( string $page, array $args = array() ): string {
-		return \add_query_arg( \array_map( 'rawurlencode', \array_map( 'strval', $args ) ), \admin_url( 'admin.php?page=' . $page ) );
+	public static function url( string $page, array $args = [] ): string {
+		return \add_query_arg( \array_map( rawurlencode( ... ), \array_map( strval( ... ), $args ) ), \admin_url( 'admin.php?page=' . $page ) );
 	}
 
 	/**
@@ -234,7 +234,7 @@ final class AdminPage {
 
 		\check_admin_referer( 'bulk-grants' );
 
-		$ids = \array_map( 'intval', (array) \wp_unslash( $_REQUEST['grant'] ?? array() ) );
+		$ids = \wp_parse_id_list( \wp_unslash( $_REQUEST['grant'] ?? [] ) );
 
 		$this->grants->revoke( $ids );
 
@@ -250,7 +250,7 @@ final class AdminPage {
 	private function handle_client_actions(): void {
 		$action = $this->current_action();
 
-		if ( ! \in_array( $action, array( 'block', 'unblock', 'delete' ), true ) ) {
+		if ( ! \in_array( $action, [ 'block', 'unblock', 'delete' ], true ) ) {
 			return;
 		}
 
@@ -297,7 +297,7 @@ final class AdminPage {
 	 */
 	private function current_action(): string {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Only reads the action; handlers check the nonce.
-		foreach ( array( 'action', 'action2' ) as $key ) {
+		foreach ( [ 'action', 'action2' ] as $key ) {
 			$action = \sanitize_key( \wp_unslash( $_REQUEST[ $key ] ?? '' ) );
 
 			if ( '' !== $action && '-1' !== $action ) {
@@ -317,10 +317,10 @@ final class AdminPage {
 	 * @return never
 	 */
 	private function redirect( string $page, string $message ): never {
-		$args = array( 'message' => $message );
+		$args = [ 'message' => $message ];
 
 		// Keep the filters of the connections page.
-		foreach ( array( 'user_id', 'client_id' ) as $key ) {
+		foreach ( [ 'user_id', 'client_id' ] as $key ) {
 			$value = \sanitize_text_field( \wp_unslash( $_REQUEST[ $key ] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Checked by the caller.
 
 			if ( '' !== $value ) {
@@ -350,10 +350,10 @@ final class AdminPage {
 		if ( '' !== $message ) {
 			\wp_admin_notice(
 				$message,
-				array(
+				[
 					'type'        => 'success',
 					'dismissible' => true,
-				)
+				]
 			);
 		}
 	}
@@ -366,7 +366,7 @@ final class AdminPage {
 	 */
 	private function render_dashboard(): void {
 		$limit    = 5;
-		$grants   = $this->grants->query( array(), $limit, 1 );
+		$grants   = $this->grants->query( [], $limit, 1 );
 		$clients  = $this->clients->query( $limit, 1 );
 		$active   = $this->grants->count_active();
 		$statuses = $this->clients->count_by_status();
@@ -413,36 +413,36 @@ final class AdminPage {
 		$this->render_postbox(
 			\__( 'At a glance', 'solvebeam-oauth-server' ),
 			function () use ( $active, $statuses ): void {
-				$counts = array(
-					array(
+				$counts = [
+					[
 						/* translators: %s: number of connections */
 						\_n( '%s active connection', '%s active connections', $active['grants'], 'solvebeam-oauth-server' ),
 						$active['grants'],
 						self::url( 'solvebeam-oauth-connections' ),
-					),
-					array(
+					],
+					[
 						/* translators: %s: number of users */
 						\_n( '%s connected user', '%s connected users', $active['users'], 'solvebeam-oauth-server' ),
 						$active['users'],
 						self::url( 'solvebeam-oauth-connections' ),
-					),
-					array(
+					],
+					[
 						/* translators: %s: number of clients */
 						\_n( '%s active client', '%s active clients', $statuses[ ClientStatus::Active->value ] ?? 0, 'solvebeam-oauth-server' ),
 						$statuses[ ClientStatus::Active->value ] ?? 0,
 						self::url( 'solvebeam-oauth-clients' ),
-					),
-					array(
+					],
+					[
 						/* translators: %s: number of clients */
 						\_n( '%s blocked client', '%s blocked clients', $statuses[ ClientStatus::Blocked->value ] ?? 0, 'solvebeam-oauth-server' ),
 						$statuses[ ClientStatus::Blocked->value ] ?? 0,
 						self::url( 'solvebeam-oauth-clients' ),
-					),
-				);
+					],
+				];
 
 				echo '<ul style="display: grid; grid-template-columns: repeat(auto-fill, minmax(12em, 1fr)); gap: 0 1em;">';
 
-				foreach ( $counts as list( $format, $count, $url ) ) {
+				foreach ( $counts as [$format, $count, $url] ) {
 					\printf( '<li><a href="%s">%s</a></li>', \esc_url( $url ), \esc_html( \sprintf( $format, \number_format_i18n( $count ) ) ) );
 				}
 
@@ -460,33 +460,33 @@ final class AdminPage {
 				}
 
 				$this->render_table(
-					array(
+					[
 						\__( 'Client', 'solvebeam-oauth-server' ),
 						\__( 'User', 'solvebeam-oauth-server' ),
 						\__( 'Connected', 'solvebeam-oauth-server' ),
 						\__( 'Last used', 'solvebeam-oauth-server' ),
 						\__( 'Status', 'solvebeam-oauth-server' ),
-					),
+					],
 					\array_map(
 						function ( array $item ): array {
 							$user = \get_userdata( (int) $item['user_id'] );
 
-							return array(
+							return [
 								\sprintf(
 									'<a href="%s" title="%s">%s</a>',
-									\esc_url( self::url( 'solvebeam-oauth-connections', array( 'client_id' => $item['client_id'] ) ) ),
+									\esc_url( self::url( 'solvebeam-oauth-connections', [ 'client_id' => $item['client_id'] ] ) ),
 									\esc_attr( $item['client_id'] ),
 									\esc_html( $item['client_name'] ?? \__( 'Unknown client', 'solvebeam-oauth-server' ) )
 								),
 								false === $user ? \esc_html__( 'Deleted user', 'solvebeam-oauth-server' ) : \sprintf(
 									'<a href="%s">%s</a>',
-									\esc_url( self::url( 'solvebeam-oauth-connections', array( 'user_id' => $user->ID ) ) ),
+									\esc_url( self::url( 'solvebeam-oauth-connections', [ 'user_id' => $user->ID ] ) ),
 									\esc_html( $user->display_name )
 								),
 								\esc_html( self::format_date( $item['created_at'] ) ),
 								\esc_html( self::format_date( $item['last_used_at'] ) ),
 								self::grant_status( $item ),
-							);
+							];
 						},
 						$grants['items']
 					)
@@ -506,18 +506,18 @@ final class AdminPage {
 				}
 
 				$this->render_table(
-					array(
+					[
 						\__( 'Name', 'solvebeam-oauth-server' ),
 						\__( 'Registration', 'solvebeam-oauth-server' ),
 						\__( 'Connections', 'solvebeam-oauth-server' ),
 						\__( 'Added', 'solvebeam-oauth-server' ),
 						\__( 'Status', 'solvebeam-oauth-server' ),
-					),
+					],
 					\array_map(
-						fn( array $item ): array => array(
+						fn( array $item ): array => [
 							\sprintf(
 								'<a href="%s" title="%s">%s</a>',
-								\esc_url( self::url( 'solvebeam-oauth-connections', array( 'client_id' => $item['client_id'] ) ) ),
+								\esc_url( self::url( 'solvebeam-oauth-connections', [ 'client_id' => $item['client_id'] ] ) ),
 								\esc_attr( $item['client_id'] ),
 								\esc_html( $item['client_name'] )
 							),
@@ -525,7 +525,7 @@ final class AdminPage {
 							\esc_html( \number_format_i18n( (int) $item['active_grants'] ) ),
 							\esc_html( self::format_date( $item['created_at'] ) ),
 							\esc_html( ClientStatus::tryFrom( $item['status'] )?->label() ?? $item['status'] ),
-						),
+						],
 						$clients['items']
 					)
 				);
@@ -537,7 +537,7 @@ final class AdminPage {
 		$this->render_postbox(
 			\__( 'Latest log entries', 'solvebeam-oauth-server' ),
 			function (): void {
-				$entries = $this->log->query( array(), 5, 1 );
+				$entries = $this->log->query( [], 5, 1 );
 
 				if ( empty( $entries['items'] ) ) {
 					echo '<p>' . \esc_html__( 'No log entries.', 'solvebeam-oauth-server' ) . '</p>';
@@ -546,21 +546,21 @@ final class AdminPage {
 				}
 
 				$this->render_table(
-					array(
+					[
 						\__( 'Time', 'solvebeam-oauth-server' ),
 						\__( 'Level', 'solvebeam-oauth-server' ),
 						\__( 'Message', 'solvebeam-oauth-server' ),
-					),
+					],
 					\array_map(
-						fn( array $item ): array => array(
+						fn( array $item ): array => [
 							\esc_html( self::format_date( $item['created_at'], true ) ),
 							LogListTable::level_label( $item['level'] ),
 							\sprintf(
 								'<a href="%s">%s</a>',
-								\esc_url( self::url( 'solvebeam-oauth-log', array( 'id' => $item['id'] ) ) ),
+								\esc_url( self::url( 'solvebeam-oauth-log', [ 'id' => $item['id'] ] ) ),
 								\esc_html( LogListTable::message( $item ) )
 							),
-						),
+						],
 						$entries['items']
 					)
 				);
@@ -574,70 +574,70 @@ final class AdminPage {
 			function (): void {
 				// Only GET endpoints without required parameters get a link; the
 				// others would answer a browser with an error.
-				$endpoints = array(
-					array(
+				$endpoints = [
+					[
 						'/.well-known/oauth-authorization-server',
 						'GET',
 						true,
 						\__( 'Authorization server metadata (RFC 8414): the issuer and the URLs of the other endpoints.', 'solvebeam-oauth-server' ),
-					),
-					array(
+					],
+					[
 						'/.well-known/openid-configuration',
 						'GET',
 						true,
 						\__( 'The same metadata at the OpenID Connect path, which MCP clients also try.', 'solvebeam-oauth-server' ),
-					),
-					array(
+					],
+					[
 						'/oauth-protected-resource/{route}',
 						'GET',
 						false,
 						\__( 'Protected resource metadata (RFC 9728) of a REST route, such as an MCP endpoint. Its 401 response points here.', 'solvebeam-oauth-server' ),
-					),
-					array(
+					],
+					[
 						'/register',
 						'POST',
 						false,
 						\__( 'Dynamic client registration (RFC 7591).', 'solvebeam-oauth-server' ),
-					),
-					array(
+					],
+					[
 						'/authorize',
 						'GET, POST',
 						false,
 						\__( 'Authorization: the screen where the user allows or denies a client.', 'solvebeam-oauth-server' ),
-					),
-					array(
+					],
+					[
 						'/token',
 						'POST',
 						false,
 						\__( 'Exchanges an authorization code or refresh token for an access token.', 'solvebeam-oauth-server' ),
-					),
-					array(
+					],
+					[
 						'/jwks',
 						'GET',
 						true,
 						\__( 'JSON Web Key Set, empty: no ID tokens are issued.', 'solvebeam-oauth-server' ),
-					),
-				);
+					],
+				];
 
 				$this->render_table(
-					array(
+					[
 						\__( 'Endpoint', 'solvebeam-oauth-server' ),
 						\__( 'Method', 'solvebeam-oauth-server' ),
 						\__( 'Description', 'solvebeam-oauth-server' ),
-					),
+					],
 					\array_map(
 						function ( array $endpoint ): array {
-							list( $route, $methods, $linked, $description ) = $endpoint;
+							[$route, $methods, $linked, $description] = $endpoint;
 
 							$url = \rest_url( 'solvebeam-oauth/v1' . $route );
 
-							return array(
+							return [
 								$linked
 									? \sprintf( '<a href="%s"><code>%s</code></a>', \esc_url( $url ), \esc_html( $url ) )
 									: \sprintf( '<code>%s</code>', \esc_html( $url ) ),
 								\esc_html( $methods ),
 								\esc_html( $description ),
-							);
+							];
 						},
 						$endpoints
 					)
@@ -655,10 +655,10 @@ final class AdminPage {
 	 * @return string
 	 */
 	private static function status_icon( string $status ): string {
-		list( $icon, $color, $label ) = match ( $status ) {
-			'good'        => array( 'yes-alt', '#00a32a', \__( 'Good', 'solvebeam-oauth-server' ) ),
-			'recommended' => array( 'warning', '#dba617', \__( 'Recommended', 'solvebeam-oauth-server' ) ),
-			default       => array( 'dismiss', '#d63638', \__( 'Critical', 'solvebeam-oauth-server' ) ),
+		[$icon, $color, $label] = match ( $status ) {
+			'good'        => [ 'yes-alt', '#00a32a', \__( 'Good', 'solvebeam-oauth-server' ) ],
+			'recommended' => [ 'warning', '#dba617', \__( 'Recommended', 'solvebeam-oauth-server' ) ],
+			default       => [ 'dismiss', '#d63638', \__( 'Critical', 'solvebeam-oauth-server' ) ],
 		};
 
 		return \sprintf(
@@ -722,10 +722,10 @@ final class AdminPage {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Filters only.
 		$id      = \absint( $_GET['id'] ?? 0 );
 		$filters = \array_filter(
-			array(
+			[
 				'level'      => \sanitize_key( \wp_unslash( $_GET['level'] ?? '' ) ),
 				'request_id' => \sanitize_text_field( \wp_unslash( $_GET['request_id'] ?? '' ) ),
-			)
+			]
 		);
 		// phpcs:enable
 
@@ -746,24 +746,24 @@ final class AdminPage {
 			$context = (array) \json_decode( (string) $entry['context'], true );
 
 			$this->render_table(
-				array( \__( 'Field', 'solvebeam-oauth-server' ), \__( 'Value', 'solvebeam-oauth-server' ) ),
-				array(
-					array( \esc_html__( 'Time', 'solvebeam-oauth-server' ), \esc_html( self::format_date( $entry['created_at'], true ) ) ),
-					array( \esc_html__( 'Level', 'solvebeam-oauth-server' ), LogListTable::level_label( $entry['level'] ) ),
-					array( \esc_html__( 'Message', 'solvebeam-oauth-server' ), \esc_html( LogListTable::message( $entry ) ) ),
-					array(
+				[ \__( 'Field', 'solvebeam-oauth-server' ), \__( 'Value', 'solvebeam-oauth-server' ) ],
+				[
+					[ \esc_html__( 'Time', 'solvebeam-oauth-server' ), \esc_html( self::format_date( $entry['created_at'], true ) ) ],
+					[ \esc_html__( 'Level', 'solvebeam-oauth-server' ), LogListTable::level_label( $entry['level'] ) ],
+					[ \esc_html__( 'Message', 'solvebeam-oauth-server' ), \esc_html( LogListTable::message( $entry ) ) ],
+					[
 						\esc_html__( 'Request', 'solvebeam-oauth-server' ),
 						\sprintf(
 							'<a href="%s"><code>%s</code></a>',
-							\esc_url( self::url( 'solvebeam-oauth-log', array( 'request_id' => $entry['request_id'] ) ) ),
+							\esc_url( self::url( 'solvebeam-oauth-log', [ 'request_id' => $entry['request_id'] ] ) ),
 							\esc_html( $entry['request_id'] )
 						),
-					),
-					array(
+					],
+					[
 						\esc_html__( 'Context', 'solvebeam-oauth-server' ),
 						\sprintf( '<pre style="white-space: pre-wrap; word-break: break-all; margin: 0;">%s</pre>', \esc_html( (string) \wp_json_encode( $context, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE ) ) ),
-					),
-				)
+					],
+				]
 			);
 
 			echo '</div>';
@@ -840,10 +840,10 @@ final class AdminPage {
 	private function render_grants(): void {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Filters only.
 		$filters = \array_filter(
-			array(
+			[
 				'user_id'   => \absint( $_GET['user_id'] ?? 0 ),
 				'client_id' => \sanitize_text_field( \wp_unslash( $_GET['client_id'] ?? '' ) ),
-			)
+			]
 		);
 		// phpcs:enable
 

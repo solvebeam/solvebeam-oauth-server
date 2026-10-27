@@ -34,7 +34,7 @@ namespace SolveBeam\WordPressOAuthServer;
  * `solvebeam_oauth_refresh_token_`), so bearer tokens of other plugins can be
  * told apart and left alone.
  */
-final class TokenStore {
+final readonly class TokenStore {
 	/**
 	 * Access token lifetime in seconds.
 	 */
@@ -59,7 +59,7 @@ final class TokenStore {
 		/**
 		 * Grant repository.
 		 */
-		private readonly GrantRepository $grants
+		private GrantRepository $grants
 	) {
 	}
 
@@ -222,12 +222,12 @@ final class TokenStore {
 
 		$this->grants->extend( $grant_id, \gmdate( 'Y-m-d H:i:s', \time() + self::REFRESH_TOKEN_TTL ) );
 
-		return array(
+		return [
 			'access_token'  => $access_token,
 			'token_type'    => 'Bearer',
 			'expires_in'    => self::ACCESS_TOKEN_TTL,
 			'refresh_token' => $refresh_token,
-		);
+		];
 	}
 
 	/**
@@ -267,13 +267,13 @@ final class TokenStore {
 
 		$wpdb->insert(
 			Database::table( 'tokens' ),
-			array(
+			[
 				'grant_id'   => $grant_id,
 				'type'       => $type,
 				'token_hash' => $this->hash( $token ),
 				'created_at' => \gmdate( 'Y-m-d H:i:s' ),
 				'expires_at' => \gmdate( 'Y-m-d H:i:s', \time() + $ttl ),
-			)
+			]
 		);
 	}
 
