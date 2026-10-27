@@ -89,7 +89,9 @@ final class GrantRepository {
 	}
 
 	/**
-	 * Revoke grants and delete their tokens.
+	 * Revoke grants. Their tokens are refused from now on, but kept until
+	 * they expire, so a client that keeps using them shows up in the log as
+	 * revoked instead of as unknown.
 	 *
 	 * @param array<int> $grant_ids Grant IDs.
 	 * @return void
@@ -106,7 +108,6 @@ final class GrantRepository {
 		$placeholders = \implode( ',', \array_fill( 0, \count( $grant_ids ), '%d' ) );
 
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $placeholders is a list of %d.
-		$wpdb->query( $wpdb->prepare( "DELETE FROM %i WHERE grant_id IN ($placeholders)", Database::table( 'tokens' ), ...$grant_ids ) );
 		$wpdb->query( $wpdb->prepare( "UPDATE %i SET revoked_at = %s WHERE revoked_at IS NULL AND id IN ($placeholders)", Database::table( 'grants' ), \gmdate( 'Y-m-d H:i:s' ), ...$grant_ids ) );
 		// phpcs:enable
 	}
@@ -137,7 +138,7 @@ final class GrantRepository {
 
 	/**
 	 * Delete grants that were revoked or expired longer than RETENTION ago.
-	 * Their tokens are already gone: deleted on revoke, or expired.
+	 * Their tokens expired by then: refresh tokens last RETENTION too.
 	 *
 	 * @return void
 	 */
@@ -159,7 +160,14 @@ final class GrantRepository {
 	public function delete_user( int $user_id ): void {
 		global $wpdb;
 
-		$this->revoke_user( $user_id );
+		$wpdb->query(
+			$wpdb->prepare(
+				'DELETE t FROM %i t INNER JOIN %i g ON g.id = t.grant_id WHERE g.user_id = %d',
+				Database::table( 'tokens' ),
+				Database::table( 'grants' ),
+				$user_id
+			)
+		);
 
 		$wpdb->delete( Database::table( 'grants' ), array( 'user_id' => $user_id ) );
 	}

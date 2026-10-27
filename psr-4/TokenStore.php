@@ -232,6 +232,18 @@ final class TokenStore {
 	}
 
 	/**
+	 * Short fingerprint of a token: the start of its hash. It identifies a
+	 * token in the log, so a refused token can be traced back to when it was
+	 * issued, without logging the token itself.
+	 *
+	 * @param string $token Token.
+	 * @return string
+	 */
+	public function fingerprint( string $token ): string {
+		return \substr( $this->hash( $token ), 0, 12 );
+	}
+
+	/**
 	 * Delete expired tokens.
 	 *
 	 * @return void

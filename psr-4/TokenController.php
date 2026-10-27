@@ -114,25 +114,16 @@ final class TokenController {
 
 			$grant_id = $this->grants->create( $data['user_id'], $data['client_id'], $data['resource'] );
 
-			$this->logger->info(
-				'Issued tokens to client {client_id} for user {user_id}.',
-				array(
-					'client_id' => $client_id,
-					'user_id'   => $data['user_id'],
-					'grant_id'  => $grant_id,
-					'resource'  => $data['resource'],
-				)
-			);
-
-			return $this->token_response( $this->tokens->issue( $grant_id ) );
+			return $this->issue( $grant_id, $client_id, array( 'resource' => $data['resource'] ) );
 		}
 
 		if ( 'refresh_token' === $grant_type ) {
-			$token = $this->tokens->find_refresh_token( (string) ( $params['refresh_token'] ?? '' ) );
-			$now   = \gmdate( 'Y-m-d H:i:s' );
+			$refresh_token = (string) ( $params['refresh_token'] ?? '' );
+			$token         = $this->tokens->find_refresh_token( $refresh_token );
+			$now           = \gmdate( 'Y-m-d H:i:s' );
 
 			$reason = match ( true ) {
-				null === $token => 'the refresh token is unknown: never issued, cleaned up after it expired, or its grant was revoked',
+				null === $token => 'the refresh token is unknown: never issued by this site, or cleaned up after it expired',
 				null !== $token['revoked_at'] => 'the grant of the refresh token was revoked',
 				$client_id !== $token['client_id'] => 'the refresh token was issued to another client',
 				$token['expires_at'] <= $now => 'the refresh token expired at ' . $token['expires_at'] . ' UTC',
@@ -141,7 +132,7 @@ final class TokenController {
 			};
 
 			if ( null !== $reason ) {
-				return $this->error( 'invalid_grant', $reason, $client_id );
+				return $this->error( 'invalid_grant', $reason . ' (refresh token ' . $this->tokens->fingerprint( $refresh_token ) . ')', $client_id );
 			}
 
 			if ( ! $this->tokens->use_refresh_token( (int) $token['id'] ) ) {
@@ -155,10 +146,35 @@ final class TokenController {
 				);
 			}
 
-			return $this->token_response( $this->tokens->issue( (int) $token['grant_id'] ) );
+			return $this->issue( (int) $token['grant_id'], $client_id, array( 'refresh_token_used' => $this->tokens->fingerprint( $refresh_token ) ) );
 		}
 
 		return $this->error( 'unsupported_grant_type', 'grant_type must be authorization_code or refresh_token', $client_id );
+	}
+
+	/**
+	 * Issue tokens, and log their fingerprints, so a token that is refused
+	 * later can be traced back to this response.
+	 *
+	 * @param int                  $grant_id  Grant ID.
+	 * @param string               $client_id Client ID.
+	 * @param array<string, mixed> $context   Extra log context.
+	 * @return WP_REST_Response
+	 */
+	private function issue( int $grant_id, string $client_id, array $context ): WP_REST_Response {
+		$tokens = $this->tokens->issue( $grant_id );
+
+		$this->logger->info(
+			'Issued tokens to client {client_id} for grant {grant_id}.',
+			array(
+				'client_id'            => $client_id,
+				'grant_id'             => $grant_id,
+				'access_token_issued'  => $this->tokens->fingerprint( $tokens['access_token'] ),
+				'refresh_token_issued' => $this->tokens->fingerprint( $tokens['refresh_token'] ),
+			) + $context
+		);
+
+		return $this->token_response( $tokens );
 	}
 
 	/**

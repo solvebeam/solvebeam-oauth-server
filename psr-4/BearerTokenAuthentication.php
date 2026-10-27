@@ -205,7 +205,7 @@ final class BearerTokenAuthentication {
 
 		$grant  = $this->tokens->find_access_token( $token );
 		$reason = match ( true ) {
-			null === $grant => 'unknown: never issued, cleaned up after it expired, or its grant was revoked',
+			null === $grant => 'unknown: never issued by this site, or cleaned up after it expired',
 			null !== $grant['revoked_at'] => 'its grant was revoked at ' . $grant['revoked_at'] . ' UTC',
 			$grant['expires_at'] <= \gmdate( 'Y-m-d H:i:s' ) => 'expired at ' . $grant['expires_at'] . ' UTC',
 			default => null,
@@ -213,9 +213,10 @@ final class BearerTokenAuthentication {
 
 		if ( null !== $reason ) {
 			$this->logger->notice(
-				'Access token refused: {reason}.',
+				'Access token {token} refused: {reason}.',
 				array(
 					'reason'    => $reason,
+					'token'     => $this->tokens->fingerprint( $token ),
 					'client_id' => $grant['client_id'] ?? null,
 					'user_id'   => $grant['user_id'] ?? null,
 					'grant_id'  => $grant['id'] ?? null,
