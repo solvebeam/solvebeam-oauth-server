@@ -192,6 +192,31 @@ final class GrantRepository {
 	}
 
 	/**
+	 * One grant for the admin, with the client name.
+	 *
+	 * @param int $id Grant ID.
+	 * @return GrantRow|null
+	 */
+	public function get( int $id ): ?array {
+		global $wpdb;
+
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				<<<'SQL'
+					SELECT g.*, c.client_name FROM %i g LEFT JOIN %i c ON c.client_id = g.client_id
+					WHERE g.id = %d
+					SQL,
+				Database::table( 'grants' ),
+				Database::table( 'clients' ),
+				$id
+			),
+			\ARRAY_A
+		);
+
+		return \is_array( $row ) ? $row : null;
+	}
+
+	/**
 	 * Grants for the admin, newest first, with the client name.
 	 *
 	 * @param array{user_id?: int, client_id?: string} $filters  Filters.

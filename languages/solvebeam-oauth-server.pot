@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-26T19:16:02+00:00\n"
+"POT-Creation-Date: 2026-10-28T08:27:23+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: solvebeam-oauth-server\n"
@@ -36,124 +36,186 @@ msgstr ""
 msgid "SolveBeam"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:89
-#: psr-4/Admin/AdminPage.php:177
-#: psr-4/Admin/AdminPage.php:178
-#: psr-4/Admin/AdminPage.php:375
+#: psr-4/Admin/AdminPage.php:97
+#: psr-4/Admin/AdminPage.php:270
+#: psr-4/Admin/AdminPage.php:271
+#: psr-4/Admin/AdminPage.php:480
 msgid "Dashboard"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:141
-msgid "Revoked"
-msgstr ""
-
-#. translators: %s: date
-#: psr-4/Admin/AdminPage.php:143
-#, php-format
-msgid "Revoked on %s"
-msgstr ""
-
-#: psr-4/Admin/AdminPage.php:145
-msgid "Expired"
-msgstr ""
-
-#. translators: %s: date
-#: psr-4/Admin/AdminPage.php:147
-#, php-format
-msgid "Expired on %s"
-msgstr ""
-
 #: psr-4/Admin/AdminPage.php:149
-#: psr-4/ClientStatus.php:36
-msgid "Active"
+#: psr-4/Admin/AdminPage.php:226
+#: psr-4/Admin/AdminPage.php:1079
+msgid "Revoked"
 msgstr ""
 
 #. translators: %s: date
 #: psr-4/Admin/AdminPage.php:151
 #, php-format
+msgid "Revoked on %s"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:153
+#: psr-4/Admin/AdminPage.php:230
+msgid "Expired"
+msgstr ""
+
+#. translators: %s: date
+#: psr-4/Admin/AdminPage.php:155
+#: psr-4/Admin/AdminPage.php:232
+#, php-format
+msgid "Expired on %s"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:157
+#: psr-4/Admin/AdminPage.php:242
+#: psr-4/ClientStatus.php:36
+msgid "Active"
+msgstr ""
+
+#. translators: %s: date
+#: psr-4/Admin/AdminPage.php:159
+#: psr-4/Admin/AdminPage.php:244
+#, php-format
 msgid "Active until %s"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:166
-#: psr-4/Admin/AdminPage.php:167
-msgid "Authorizations"
-msgstr ""
-
-#: psr-4/Admin/AdminPage.php:185
-#: psr-4/Admin/AdminPage.php:186
-#: psr-4/Admin/AdminPage.php:380
-#: psr-4/Admin/AdminPage.php:468
-#: psr-4/Admin/AdminPage.php:514
-#: psr-4/Admin/AdminPage.php:682
-#: psr-4/Admin/ClientsListTable.php:79
-#: psr-4/Admin/GrantsListTable.php:83
-msgid "Status"
+#: psr-4/Admin/AdminPage.php:193
+msgid "Access token"
 msgstr ""
 
 #: psr-4/Admin/AdminPage.php:194
-#: psr-4/Admin/AdminPage.php:195
-#: psr-4/Admin/AdminPage.php:512
-#: psr-4/Admin/AdminPage.php:856
+msgid "Refresh token"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:207
+msgid "Sent with every API request. Valid for one hour."
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:208
+msgid "Exchanged for a new access token and refresh token when the access token expires. Valid for 30 days."
+msgstr ""
+
+#. translators: %s: date
+#: psr-4/Admin/AdminPage.php:228
+#, php-format
+msgid "The connection was revoked on %s"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:234
+msgid "Superseded"
+msgstr ""
+
+#. translators: %s: date
+#: psr-4/Admin/AdminPage.php:236
+#, php-format
+msgid "Stopped working on %s, when the client used a newer refresh token"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:238
+#: psr-4/Admin/AdminPage.php:1121
+#: psr-4/Admin/TokensListTable.php:84
+msgid "Used"
+msgstr ""
+
+#. translators: %s: date
+#: psr-4/Admin/AdminPage.php:240
+#, php-format
+msgid "Used on %s. Keeps working until the client uses a newer refresh token."
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:259
+#: psr-4/Admin/AdminPage.php:260
+msgid "Authorizations"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:278
+#: psr-4/Admin/AdminPage.php:279
+#: psr-4/Admin/AdminPage.php:485
+#: psr-4/Admin/AdminPage.php:573
+#: psr-4/Admin/AdminPage.php:619
+#: psr-4/Admin/AdminPage.php:791
+#: psr-4/Admin/AdminPage.php:1080
+#: psr-4/Admin/AdminPage.php:1122
+#: psr-4/Admin/AdminPage.php:1269
+#: psr-4/Admin/AdminPage.php:1335
+#: psr-4/Admin/ClientsListTable.php:79
+#: psr-4/Admin/GrantsListTable.php:83
+#: psr-4/Admin/TokensListTable.php:85
+msgid "Status"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:287
+#: psr-4/Admin/AdminPage.php:288
+#: psr-4/Admin/AdminPage.php:617
+#: psr-4/Admin/AdminPage.php:1016
 #: psr-4/Admin/ClientsListTable.php:77
 msgid "Connections"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:203
-#: psr-4/Admin/AdminPage.php:204
-#: psr-4/Admin/AdminPage.php:891
+#: psr-4/Admin/AdminPage.php:296
+#: psr-4/Admin/AdminPage.php:297
+#: psr-4/Admin/AdminPage.php:1106
+#: psr-4/Admin/AdminPage.php:1174
+msgid "Tokens"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:305
+#: psr-4/Admin/AdminPage.php:306
+#: psr-4/Admin/AdminPage.php:1227
 msgid "Clients"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:212
-#: psr-4/Admin/AdminPage.php:213
-#: psr-4/Admin/AdminPage.php:733
+#: psr-4/Admin/AdminPage.php:314
+#: psr-4/Admin/AdminPage.php:315
+#: psr-4/Admin/AdminPage.php:843
 msgid "Log"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:342
+#: psr-4/Admin/AdminPage.php:447
 msgid "Connections revoked."
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:343
+#: psr-4/Admin/AdminPage.php:448
 msgid "Client blocked, and its connections revoked."
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:344
+#: psr-4/Admin/AdminPage.php:449
 msgid "Client unblocked."
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:345
+#: psr-4/Admin/AdminPage.php:450
 msgid "Client deleted, and its connections revoked."
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:346
+#: psr-4/Admin/AdminPage.php:451
 msgid "Log cleared."
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:387
+#: psr-4/Admin/AdminPage.php:492
 msgid "Not checked in the past hour."
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:389
+#: psr-4/Admin/AdminPage.php:494
 msgid "Run the checks"
 msgstr ""
 
 #. translators: %s: date and time
-#: psr-4/Admin/AdminPage.php:406
+#: psr-4/Admin/AdminPage.php:511
 #, php-format
 msgid "Checked on %s."
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:408
+#: psr-4/Admin/AdminPage.php:513
 msgid "View details"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:414
+#: psr-4/Admin/AdminPage.php:519
 msgid "At a glance"
 msgstr ""
 
 #. translators: %s: number of connections
-#: psr-4/Admin/AdminPage.php:419
+#: psr-4/Admin/AdminPage.php:524
 #, php-format
 msgid "%s active connection"
 msgid_plural "%s active connections"
@@ -161,7 +223,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of users
-#: psr-4/Admin/AdminPage.php:425
+#: psr-4/Admin/AdminPage.php:530
 #, php-format
 msgid "%s connected user"
 msgid_plural "%s connected users"
@@ -169,7 +231,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of clients
-#: psr-4/Admin/AdminPage.php:431
+#: psr-4/Admin/AdminPage.php:536
 #, php-format
 msgid "%s active client"
 msgid_plural "%s active clients"
@@ -177,268 +239,464 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of clients
-#: psr-4/Admin/AdminPage.php:437
+#: psr-4/Admin/AdminPage.php:542
 #, php-format
 msgid "%s blocked client"
 msgid_plural "%s blocked clients"
 msgstr[0] ""
 msgstr[1] ""
 
-#: psr-4/Admin/AdminPage.php:454
+#: psr-4/Admin/AdminPage.php:559
+#: psr-4/Admin/AdminPage.php:1325
 msgid "Latest connections"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:457
+#: psr-4/Admin/AdminPage.php:562
+#: psr-4/Admin/AdminPage.php:1328
 #: psr-4/Admin/GrantsListTable.php:104
 msgid "No connections yet."
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:464
+#: psr-4/Admin/AdminPage.php:569
+#: psr-4/Admin/AdminPage.php:1061
+#: psr-4/Admin/AdminPage.php:1248
 #: psr-4/Admin/GrantsListTable.php:78
 msgid "Client"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:465
+#: psr-4/Admin/AdminPage.php:570
+#: psr-4/Admin/AdminPage.php:1068
+#: psr-4/Admin/AdminPage.php:1332
 #: psr-4/Admin/GrantsListTable.php:79
 msgid "User"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:466
+#: psr-4/Admin/AdminPage.php:571
+#: psr-4/Admin/AdminPage.php:1076
+#: psr-4/Admin/AdminPage.php:1333
 #: psr-4/Admin/GrantsListTable.php:81
 msgid "Connected"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:467
+#: psr-4/Admin/AdminPage.php:572
+#: psr-4/Admin/AdminPage.php:1077
+#: psr-4/Admin/AdminPage.php:1334
 #: psr-4/Admin/GrantsListTable.php:82
 msgid "Last used"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:479
-#: psr-4/Admin/GrantsListTable.php:152
+#: psr-4/Admin/AdminPage.php:584
+#: psr-4/Admin/AdminPage.php:1064
+#: psr-4/Admin/GrantsListTable.php:172
+#: psr-4/Admin/TokensListTable.php:193
 msgid "Unknown client"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:481
-#: psr-4/Admin/GrantsListTable.php:167
+#: psr-4/Admin/AdminPage.php:586
+#: psr-4/Admin/AdminPage.php:1068
+#: psr-4/Admin/AdminPage.php:1342
+#: psr-4/Admin/GrantsListTable.php:186
+#: psr-4/Admin/TokensListTable.php:194
 msgid "Deleted user"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:495
+#: psr-4/Admin/AdminPage.php:600
 msgid "View all connections"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:500
+#: psr-4/Admin/AdminPage.php:605
 msgid "Latest clients"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:503
+#: psr-4/Admin/AdminPage.php:608
 #: psr-4/Admin/ClientsListTable.php:89
 msgid "No clients yet."
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:510
+#: psr-4/Admin/AdminPage.php:615
+#: psr-4/Admin/AdminPage.php:1263
 #: psr-4/Admin/ClientsListTable.php:74
 msgid "Name"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:511
+#: psr-4/Admin/AdminPage.php:616
+#: psr-4/Admin/AdminPage.php:1265
 #: psr-4/Admin/ClientsListTable.php:75
 msgid "Registration"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:513
+#: psr-4/Admin/AdminPage.php:618
+#: psr-4/Admin/AdminPage.php:1270
 #: psr-4/Admin/ClientsListTable.php:78
 msgid "Added"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:533
+#: psr-4/Admin/AdminPage.php:642
 msgid "View all clients"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:538
+#: psr-4/Admin/AdminPage.php:647
 msgid "Latest log entries"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:543
-#: psr-4/Admin/LogListTable.php:153
+#: psr-4/Admin/AdminPage.php:652
+#: psr-4/Admin/LogListTable.php:155
 msgid "No log entries."
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:550
-#: psr-4/Admin/AdminPage.php:751
+#: psr-4/Admin/AdminPage.php:659
+#: psr-4/Admin/AdminPage.php:861
 #: psr-4/Admin/LogListTable.php:104
 msgid "Time"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:551
-#: psr-4/Admin/AdminPage.php:752
+#: psr-4/Admin/AdminPage.php:660
+#: psr-4/Admin/AdminPage.php:862
 #: psr-4/Admin/LogListTable.php:105
 msgid "Level"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:552
-#: psr-4/Admin/AdminPage.php:753
+#: psr-4/Admin/AdminPage.php:661
+#: psr-4/Admin/AdminPage.php:863
 #: psr-4/Admin/LogListTable.php:106
 msgid "Message"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:568
+#: psr-4/Admin/AdminPage.php:677
 msgid "View the log"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:573
+#: psr-4/Admin/AdminPage.php:682
 msgid "REST API endpoints"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:582
+#: psr-4/Admin/AdminPage.php:691
 msgid "Authorization server metadata (RFC 8414): the issuer and the URLs of the other endpoints."
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:588
+#: psr-4/Admin/AdminPage.php:697
 msgid "The same metadata at the OpenID Connect path, which MCP clients also try."
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:594
+#: psr-4/Admin/AdminPage.php:703
 msgid "Protected resource metadata (RFC 9728) of a REST route, such as an MCP endpoint. Its 401 response points here."
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:600
+#: psr-4/Admin/AdminPage.php:709
 msgid "Dynamic client registration (RFC 7591)."
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:606
+#: psr-4/Admin/AdminPage.php:715
 msgid "Authorization: the screen where the user allows or denies a client."
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:612
+#: psr-4/Admin/AdminPage.php:721
 msgid "Exchanges an authorization code or refresh token for an access token."
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:618
+#: psr-4/Admin/AdminPage.php:727
 msgid "JSON Web Key Set, empty: no ID tokens are issued."
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:624
+#: psr-4/Admin/AdminPage.php:733
 msgid "Endpoint"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:625
+#: psr-4/Admin/AdminPage.php:734
 msgid "Method"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:626
+#: psr-4/Admin/AdminPage.php:735
 msgid "Description"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:659
+#: psr-4/Admin/AdminPage.php:768
 msgid "Good"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:660
+#: psr-4/Admin/AdminPage.php:769
 msgid "Recommended"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:661
+#: psr-4/Admin/AdminPage.php:770
 msgid "Critical"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:683
+#: psr-4/Admin/AdminPage.php:792
 msgid "Run again"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:686
+#: psr-4/Admin/AdminPage.php:795
 msgid "These checks request the discovery URLs the way an OAuth client does, from this site to itself. A firewall or CDN (such as Cloudflare bot protection) may treat external clients differently, so if a client still can't connect, check the log: requests that never show up there were blocked before reaching WordPress."
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:690
+#: psr-4/Admin/AdminPage.php:799
 msgid "Check"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:691
+#: psr-4/Admin/AdminPage.php:800
 msgid "Result"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:701
+#: psr-4/Admin/AdminPage.php:810
 msgid "Details"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:736
-#: psr-4/Admin/AdminPage.php:859
+#: psr-4/Admin/AdminPage.php:846
+#: psr-4/Admin/AdminPage.php:966
+#: psr-4/Admin/AdminPage.php:1019
+#: psr-4/Admin/AdminPage.php:1177
 msgid "Show all"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:749
+#: psr-4/Admin/AdminPage.php:859
 msgid "Field"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:749
+#: psr-4/Admin/AdminPage.php:859
 msgid "Value"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:755
+#: psr-4/Admin/AdminPage.php:865
 #: psr-4/Admin/LogListTable.php:107
 msgid "Request"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:763
+#: psr-4/Admin/AdminPage.php:873
 msgid "Context"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:779
+#: psr-4/Admin/AdminPage.php:889
 msgid "Every OAuth-related request that reaches WordPress: discovery, registration, authorization, tokens, and REST requests answered with 401 or sent with an access token. Codes, tokens and passwords are never stored. Entries are kept for 7 days."
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:780
+#: psr-4/Admin/AdminPage.php:890
+msgid "Search for a client ID, or for the fingerprint of a token, to find the entries about it."
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:891
 msgid "Can't a client connect and don't its requests show up here? Then something in front of WordPress blocks them, such as a firewall, a CDN like Cloudflare, or the web server."
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:787
+#: psr-4/Admin/AdminPage.php:902
+msgid "Search log"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:908
 msgid "Clear log"
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:866
+#: psr-4/Admin/AdminPage.php:1026
 msgid "Each time a user clicks \"Allow\" for a client, a connection is made. Revoking a connection signs the client out immediately; the user can connect again."
 msgstr ""
 
-#: psr-4/Admin/AdminPage.php:896
+#: psr-4/Admin/AdminPage.php:1048
+#: psr-4/Admin/TokensListTable.php:81
+msgid "Connection"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1051
+msgid "Connection not found. Revoked and expired connections are deleted after 30 days."
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1060
+msgid "ID"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1066
+msgid "All connections of this client"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1073
+msgid "All connections of this user"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1075
+#: psr-4/Admin/GrantsListTable.php:80
+msgid "Resource"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1075
+#: psr-4/Admin/GrantsListTable.php:204
+msgid "Whole REST API"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1078
+#: psr-4/Admin/AdminPage.php:1120
+#: psr-4/Admin/TokensListTable.php:83
+msgid "Expires"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1078
+msgid "When the latest refresh token expires. Each refresh extends the connection."
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1100
+#: psr-4/Admin/GrantsListTable.php:94
+#: psr-4/Admin/GrantsListTable.php:151
+msgid "Revoke"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1107
+msgid "Each time the client exchanges its refresh token, it gets a new access token and refresh token. Tokens are stored as hash only; the fingerprint is the start of that hash and identifies the token in the log. Expired tokens are deleted daily."
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1110
+msgid "No tokens: they expired and were deleted."
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1117
+#: psr-4/Admin/TokensListTable.php:79
+msgid "Fingerprint"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1118
+#: psr-4/Admin/TokensListTable.php:80
+msgid "Type"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1119
+#: psr-4/Admin/TokensListTable.php:82
+msgid "Issued"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1129
+msgid "Show the log entries of this token"
+msgstr ""
+
+#. translators: %s: number of tokens
+#: psr-4/Admin/AdminPage.php:1146
+#, php-format
+msgid "View %s token on the Tokens page"
+msgid_plural "View all %s tokens on the Tokens page"
+msgstr[0] ""
+msgstr[1] ""
+
+#: psr-4/Admin/AdminPage.php:1182
+msgid "A client sends its access token with every API request; it is valid for one hour. When it expires, the client exchanges its refresh token for a new access token and refresh token. A used refresh token keeps working until the client uses a newer one, so a lost response doesn't disconnect the client."
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1183
+msgid "Tokens are stored as SHA-256 hash only, so they can't be read back. The fingerprint is the start of that hash and identifies a token in the log. Expired tokens are deleted daily. To stop the tokens of a client from working, revoke its connection."
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1189
+msgid "View the connection of these tokens"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1232
 msgid "Clients that registered themselves (DCR) or that a user approved with their published identity (CIMD). Blocking a client revokes its connections and refuses new ones."
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1251
+msgid "Client not found. It may have been deleted."
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1264
+msgid "Client ID"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1266
+msgid "Client type"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1267
+msgid "Token endpoint authentication"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1267
+msgid "Not given"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1268
+msgid "Redirect URIs"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1274
+msgid "Metadata cached until"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1274
+msgid "After this, the metadata document is fetched again the next time the client is used."
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1277
+msgid "Active connections"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1291
+#: psr-4/Admin/ClientsListTable.php:111
+msgid "Unblock"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1291
+#: psr-4/Admin/ClientsListTable.php:111
+msgid "Block"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1292
+#: psr-4/Admin/ClientsListTable.php:112
+msgid "Delete"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1318
+msgid "Log entries of this client"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1356
+msgid "View all connections of this client"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1361
+msgid "Metadata"
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1364
+msgid "No metadata stored."
+msgstr ""
+
+#: psr-4/Admin/AdminPage.php:1366
+msgid "The metadata as the client sent it at registration (DCR) or publishes it at its client ID (CIMD), unchanged. The name and redirect URIs above are the validated copies that are used."
 msgstr ""
 
 #: psr-4/Admin/ClientsListTable.php:76
 msgid "Redirects to"
 msgstr ""
 
-#: psr-4/Admin/ClientsListTable.php:105
-msgid "Unblock"
+#: psr-4/Admin/ClientsListTable.php:110
+#: psr-4/Admin/GrantsListTable.php:133
+msgid "View"
 msgstr ""
 
-#: psr-4/Admin/ClientsListTable.php:105
-msgid "Block"
-msgstr ""
-
-#: psr-4/Admin/ClientsListTable.php:106
-msgid "Delete"
-msgstr ""
-
-#: psr-4/Admin/GrantsListTable.php:80
-msgid "Resource"
-msgstr ""
-
-#: psr-4/Admin/GrantsListTable.php:94
-#: psr-4/Admin/GrantsListTable.php:144
-msgid "Revoke"
-msgstr ""
-
-#: psr-4/Admin/GrantsListTable.php:185
-msgid "Whole REST API"
-msgstr ""
-
-#: psr-4/Admin/LogListTable.php:125
+#: psr-4/Admin/LogListTable.php:127
+#: psr-4/Admin/TokensListTable.php:102
 msgid "All"
 msgstr ""
 
-#: psr-4/Admin/LogListTable.php:200
+#: psr-4/Admin/LogListTable.php:202
 msgid "Show all entries of this request"
+msgstr ""
+
+#: psr-4/Admin/TokensListTable.php:137
+msgid "No tokens."
+msgstr ""
+
+#: psr-4/Admin/TokensListTable.php:156
+msgid "View connection"
+msgstr ""
+
+#: psr-4/Admin/TokensListTable.php:157
+msgid "Log entries"
+msgstr ""
+
+#: psr-4/Admin/TokensListTable.php:181
+msgid "Deleted connection"
+msgstr ""
+
+#. translators: 1: client name, 2: user name
+#: psr-4/Admin/TokensListTable.php:192
+#, php-format
+msgid "%1$s for %2$s"
 msgstr ""
 
 #: psr-4/AuthorizationController.php:238
@@ -479,16 +737,24 @@ msgstr ""
 msgid "the whole REST API"
 msgstr ""
 
-#: psr-4/BearerTokenAuthentication.php:211
+#: psr-4/BearerTokenAuthentication.php:226
 msgid "The access token is invalid or expired."
 msgstr ""
 
-#: psr-4/BearerTokenAuthentication.php:226
+#: psr-4/BearerTokenAuthentication.php:241
 msgid "The access token is not valid for this resource."
 msgstr ""
 
 #: psr-4/ClientStatus.php:37
 msgid "Blocked"
+msgstr ""
+
+#: psr-4/ClientType.php:39
+msgid "Public: no client secret"
+msgstr ""
+
+#: psr-4/ClientType.php:40
+msgid "Confidential: authenticates with a client secret"
 msgstr ""
 
 #: psr-4/RegistrationType.php:38

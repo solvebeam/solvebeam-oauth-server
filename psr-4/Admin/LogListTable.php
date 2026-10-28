@@ -27,7 +27,7 @@ final class LogListTable extends WP_List_Table {
 	 * Construct.
 	 *
 	 * @param DatabaseLogger                             $log     Log.
-	 * @param array{level?: string, request_id?: string} $filters Filters.
+	 * @param array{level?: string, request_id?: string, search?: string} $filters Filters.
 	 */
 	public function __construct(
 		/**
@@ -109,7 +109,9 @@ final class LogListTable extends WP_List_Table {
 	}
 
 	/**
-	 * Views: all entries, or one level.
+	 * Views: all entries, or one level. The keys become the class of the list
+	 * items, so they are prefixed: a bare `notice` or `error` class would pick
+	 * up the styling of admin notices.
 	 *
 	 * @return array<string, string>
 	 */
@@ -132,7 +134,7 @@ final class LogListTable extends WP_List_Table {
 				continue;
 			}
 
-			$views[ $level ] = \sprintf(
+			$views[ 'level-' . $level ] = \sprintf(
 				'<a href="%s"%s>%s <span class="count">(%s)</span></a>',
 				\esc_url( AdminPage::url( 'solvebeam-oauth-log', [ 'level' => $level ] ) ),
 				$current === $level ? ' class="current" aria-current="page"' : '',

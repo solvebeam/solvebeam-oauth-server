@@ -27,4 +27,17 @@ enum ClientType: string {
 	 * Confidential clients have a client secret.
 	 */
 	case Confidential = 'confidential';
+
+	/**
+	 * Label.
+	 *
+	 * @return string
+	 */
+	public function label(): string {
+		// phpcs:ignore PHPCompatibility.Variables.ForbiddenThisUseContexts.OutsideObjectContext -- An enum method; the sniff is confused by the case named Public.
+		return match ( $this ) {
+			self::Public       => \__( 'Public: no client secret', 'solvebeam-oauth-server' ),
+			self::Confidential => \__( 'Confidential: authenticates with a client secret', 'solvebeam-oauth-server' ),
+		};
+	}
 }

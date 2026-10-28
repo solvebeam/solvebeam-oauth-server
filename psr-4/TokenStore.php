@@ -33,6 +33,8 @@ namespace SolveBeam\WordPressOAuthServer;
  * Tokens carry a prefix (`solvebeam_oauth_access_token_`,
  * `solvebeam_oauth_refresh_token_`), so bearer tokens of other plugins can be
  * told apart and left alone.
+ *
+ * @phpstan-type TokenRow array{id: string, grant_id: string, type: string, fingerprint: string, created_at: string, expires_at: string, used_at: string|null, superseded_at: string|null, revoked_at: string|null, user_id: string|null, client_id: string|null, client_name: string|null}
  */
 final readonly class TokenStore {
 	/**
@@ -240,6 +242,86 @@ final readonly class TokenStore {
 	 */
 	public function fingerprint( string $token ): string {
 		return \substr( $this->hash( $token ), 0, 12 );
+	}
+
+	/**
+	 * Tokens for the admin, newest first, with their grant and client. Only
+	 * the fingerprint of the hash is selected, the same one the log shows.
+	 *
+	 * @param array{grant_id?: int, type?: string} $filters  Filters.
+	 * @param int                                  $per_page Per page.
+	 * @param int                                  $page     Page, 1-based.
+	 * @return array{items: array<TokenRow>, total: int}
+	 */
+	public function query( array $filters, int $per_page, int $page ): array {
+		global $wpdb;
+
+		$where = [ '1 = 1' ];
+		$args  = [];
+
+		if ( ! empty( $filters['grant_id'] ) ) {
+			$where[] = 't.grant_id = %d';
+			$args[]  = $filters['grant_id'];
+		}
+
+		if ( ! empty( $filters['type'] ) ) {
+			$where[] = 't.type = %s';
+			$args[]  = $filters['type'];
+		}
+
+		$where = \implode( ' AND ', $where );
+
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- $where only holds placeholders.
+		$items = $wpdb->get_results(
+			$wpdb->prepare(
+				<<<SQL
+					SELECT t.id, t.grant_id, t.type, LEFT(t.token_hash, 12) AS fingerprint, t.created_at, t.expires_at, t.used_at, t.superseded_at,
+					  g.revoked_at, g.user_id, g.client_id, c.client_name
+					FROM %i t
+					LEFT JOIN %i g ON g.id = t.grant_id
+					LEFT JOIN %i c ON c.client_id = g.client_id
+					WHERE $where
+					ORDER BY t.id DESC
+					LIMIT %d OFFSET %d
+					SQL,
+				Database::table( 'tokens' ),
+				Database::table( 'grants' ),
+				Database::table( 'clients' ),
+				...$args,
+				...[ $per_page, ( $page - 1 ) * $per_page ]
+			),
+			\ARRAY_A
+		);
+
+		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i t WHERE $where", Database::table( 'tokens' ), ...$args ) );
+		// phpcs:enable
+
+		return [
+			'items' => $items,
+			'total' => $total,
+		];
+	}
+
+	/**
+	 * Number of tokens, by type, optionally of one grant.
+	 *
+	 * @param int $grant_id Grant ID, or 0 for all grants.
+	 * @return array<string, int>
+	 */
+	public function count_by_type( int $grant_id = 0 ): array {
+		global $wpdb;
+
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT type, COUNT(*) AS total FROM %i WHERE %d = 0 OR grant_id = %d GROUP BY type',
+				Database::table( 'tokens' ),
+				$grant_id,
+				$grant_id
+			),
+			\ARRAY_A
+		);
+
+		return \array_map( intval( ... ), \array_column( $rows, 'total', 'type' ) );
 	}
 
 	/**

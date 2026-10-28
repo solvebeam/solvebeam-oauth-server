@@ -90,28 +90,46 @@ final class ClientsListTable extends WP_List_Table {
 	}
 
 	/**
-	 * Name column, with the row actions.
+	 * Row actions, below the primary column. Here rather than in the column
+	 * itself, as in WordPress core: the parent adds the toggle button for
+	 * small screens only once then.
 	 *
-	 * The name links to the connections of this client; the client ID
-	 * is in the tooltip.
+	 * @param ClientRow $item        Client.
+	 * @param string    $column_name Column name.
+	 * @param string    $primary     Primary column name.
+	 * @return string
+	 */
+	protected function handle_row_actions( $item, $column_name, $primary ): string {
+		if ( $column_name !== $primary ) {
+			return '';
+		}
+
+		$blocked = ClientStatus::Blocked->value === $item['status'];
+
+		$actions = [
+			'view'   => \sprintf( '<a href="%s">%s</a>', \esc_url( AdminPage::client_url( $item['client_id'] ) ), \esc_html__( 'View', 'solvebeam-oauth-server' ) ),
+			'status' => $this->action_link( $blocked ? 'unblock' : 'block', $item['client_id'], $blocked ? \__( 'Unblock', 'solvebeam-oauth-server' ) : \__( 'Block', 'solvebeam-oauth-server' ) ),
+			'delete' => $this->action_link( 'delete', $item['client_id'], \__( 'Delete', 'solvebeam-oauth-server' ), 'submitdelete' ),
+		];
+
+		return $this->row_actions( $actions );
+	}
+
+	/**
+	 * Name column.
+	 *
+	 * The name links to the details of this client, like the title in the
+	 * posts list; the client ID is in the tooltip.
 	 *
 	 * @param ClientRow $item Client.
 	 * @return string
 	 */
 	protected function column_client_name( $item ): string {
-		$blocked = ClientStatus::Blocked->value === $item['status'];
-
-		$actions = [
-			'status' => $this->action_link( $blocked ? 'unblock' : 'block', $item['client_id'], $blocked ? \__( 'Unblock', 'solvebeam-oauth-server' ) : \__( 'Block', 'solvebeam-oauth-server' ) ),
-			'delete' => $this->action_link( 'delete', $item['client_id'], \__( 'Delete', 'solvebeam-oauth-server' ), 'submitdelete' ),
-		];
-
 		return \sprintf(
-			'<strong><a href="%s" title="%s">%s</a></strong>%s',
-			\esc_url( $this->grants_url( $item ) ),
+			'<strong><a href="%s" title="%s">%s</a></strong>',
+			\esc_url( AdminPage::client_url( $item['client_id'] ) ),
 			\esc_attr( $item['client_id'] ),
-			\esc_html( $item['client_name'] ),
-			$this->row_actions( $actions )
+			\esc_html( $item['client_name'] )
 		);
 	}
 

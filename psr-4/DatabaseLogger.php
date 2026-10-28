@@ -161,11 +161,12 @@ final class DatabaseLogger extends AbstractLogger {
 	}
 
 	/**
-	 * Log entries for the admin, newest first.
+	 * Log entries for the admin, newest first. The search filter matches the
+	 * message and the context, such as a token fingerprint or a client ID.
 	 *
-	 * @param array{level?: string, request_id?: string} $filters  Filters.
-	 * @param int                                        $per_page Per page.
-	 * @param int                                        $page     Page, 1-based.
+	 * @param array{level?: string, request_id?: string, search?: string} $filters  Filters.
+	 * @param int                                                         $per_page Per page.
+	 * @param int                                                         $page     Page, 1-based.
 	 * @return array{items: array<LogRow>, total: int}
 	 */
 	public function query( array $filters, int $per_page, int $page ): array {
@@ -179,6 +180,13 @@ final class DatabaseLogger extends AbstractLogger {
 				$where[] = $key . ' = %s';
 				$args[]  = $filters[ $key ];
 			}
+		}
+
+		if ( isset( $filters['search'] ) && '' !== $filters['search'] ) {
+			$like    = '%' . $wpdb->esc_like( $filters['search'] ) . '%';
+			$where[] = '( message LIKE %s OR context LIKE %s )';
+			$args[]  = $like;
+			$args[]  = $like;
 		}
 
 		$where = \implode( ' AND ', $where );

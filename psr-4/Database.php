@@ -23,7 +23,7 @@ final class Database {
 	/**
 	 * Schema version. Bump it after changing schema().
 	 */
-	private const VERSION = '4';
+	private const string VERSION = '4';
 
 	/**
 	 * Table name, e.g. `wp_solvebeam_oauth_clients`.

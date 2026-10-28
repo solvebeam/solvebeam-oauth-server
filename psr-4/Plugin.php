@@ -60,7 +60,7 @@ final class Plugin {
 		( new SiteHealth( $self_check ) )->setup();
 
 		if ( \is_admin() ) {
-			( new Admin\AdminPage( $clients, $grants, $log, $self_check ) )->setup();
+			( new Admin\AdminPage( $clients, $grants, $tokens, $log, $self_check ) )->setup();
 		}
 
 		// A deleted user's connections go with them.

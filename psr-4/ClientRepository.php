@@ -25,7 +25,7 @@ use Psr\Log\LoggerInterface;
  * client IDs can't fill the table.
  *
  * @phpstan-type Client array{client_name: string, redirect_uris: array<string>, metadata: array<string, mixed>}
- * @phpstan-type ClientRow array{id: string, client_id: string, client_name: string, redirect_uris: string, registration_type: string, client_type: string, status: string, metadata_expires_at: string|null, created_at: string, active_grants: string}
+ * @phpstan-type ClientRow array{id: string, client_id: string, client_name: string, redirect_uris: string, metadata: string|null, registration_type: string, client_type: string, status: string, metadata_expires_at: string|null, created_at: string, active_grants: string}
  */
 final class ClientRepository {
 	/**
@@ -253,6 +253,32 @@ final class ClientRepository {
 		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT status, COUNT(*) AS total FROM %i GROUP BY status', Database::table( 'clients' ) ), \ARRAY_A );
 
 		return \array_map( intval( ... ), \array_column( $rows, 'total', 'status' ) );
+	}
+
+	/**
+	 * One client for the admin, with its number of active grants.
+	 *
+	 * @param string $client_id Client ID.
+	 * @return ClientRow|null
+	 */
+	public function get_row( string $client_id ): ?array {
+		global $wpdb;
+
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				<<<'SQL'
+					SELECT c.*, (SELECT COUNT(*) FROM %i g WHERE g.client_id = c.client_id AND g.revoked_at IS NULL AND g.expires_at > %s) AS active_grants
+					FROM %i c WHERE c.client_id = %s
+					SQL,
+				Database::table( 'grants' ),
+				\gmdate( 'Y-m-d H:i:s' ),
+				Database::table( 'clients' ),
+				$client_id
+			),
+			\ARRAY_A
+		);
+
+		return \is_array( $row ) ? $row : null;
 	}
 
 	/**

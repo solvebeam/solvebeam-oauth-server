@@ -73,10 +73,11 @@ Tokens carry a prefix (`solvebeam_oauth_access_token_`, `solvebeam_oauth_refresh
 
 **Authorizations** in the admin menu (for `manage_options`):
 
-- **Connections:** who connected which app, to which resource, and when it was last used. Revoke one, several, or filter by app or user.
+- **Connections:** who connected which app, to which resource, and when it was last used. Revoke one, several, or filter by app or user. **View** shows the details of a connection with all its tokens.
+- **Tokens:** every access and refresh token, with its connection, when it was issued, used and expires, and its status (active, used, superseded, expired or revoked). Tokens are stored as hash only; the fingerprint shown is the start of that hash, the same one the log uses.
 - **Status:** checks discovery the way a client does it, with requests from the site to itself, see [Troubleshooting a client](#troubleshooting-a-client). The dashboard shows the last result, and the same checks show up in Tools → Site Health.
-- **Clients:** the known apps. Block an app (revokes its connections and refuses new ones), or delete it.
-- **Log:** every OAuth-related request, see [Log](#log).
+- **Clients:** the known apps. Block an app (revokes its connections and refuses new ones), or delete it. **View** shows its registration, client type, token endpoint authentication method, redirect URIs, metadata and latest connections.
+- **Log:** every OAuth-related request, see [Log](#log). Search on a client ID or token fingerprint to find the entries about it.
 
 Dutch translations are included in `languages/`.
 
@@ -263,7 +264,7 @@ psr-4/                                     classes, namespace SolveBeam\WordPres
   TokenStore.php                             codes (transients) and hashed tokens (table)
   RedirectUri.php                            redirect URI validation and matching
   BearerTokenAuthentication.php              determine_current_user, resource check, WWW-Authenticate
-  Admin/                                     "Authorizations" admin menu: dashboard, status, connections, clients, log
+  Admin/                                     "Authorizations" admin menu: dashboard, status, connections, tokens, clients, log
 languages/                                 translations: .pot, nl_NL .po (source) + generated .mo/.l10n.php
 vendor/                                    Composer autoloader and psr/log (required at runtime)
 dev/mu-plugins/solvebeam-oauth-server-dev-tunnel.php      dev-only: public tunnel URLs

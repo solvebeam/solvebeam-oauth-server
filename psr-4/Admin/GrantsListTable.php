@@ -115,16 +115,23 @@ final class GrantsListTable extends WP_List_Table {
 	}
 
 	/**
-	 * Client column, with the row actions.
+	 * Row actions, below the primary column. Here rather than in the column
+	 * itself, as in WordPress core: the parent adds the toggle button for
+	 * small screens only once then.
 	 *
-	 * The name filters the list on this client, like the author column
-	 * of the posts list; the client ID is in the tooltip.
-	 *
-	 * @param GrantRow $item Grant.
+	 * @param GrantRow $item        Grant.
+	 * @param string   $column_name Column name.
+	 * @param string   $primary     Primary column name.
 	 * @return string
 	 */
-	protected function column_client( $item ): string {
-		$actions = [];
+	protected function handle_row_actions( $item, $column_name, $primary ): string {
+		if ( $column_name !== $primary ) {
+			return '';
+		}
+
+		$actions = [
+			'view' => \sprintf( '<a href="%s">%s</a>', \esc_url( AdminPage::grant_url( (int) $item['id'] ) ), \esc_html__( 'View', 'solvebeam-oauth-server' ) ),
+		];
 
 		if ( AdminPage::is_active_grant( $item ) ) {
 			$actions['revoke'] = \sprintf(
@@ -145,12 +152,24 @@ final class GrantsListTable extends WP_List_Table {
 			);
 		}
 
+		return $this->row_actions( $actions );
+	}
+
+	/**
+	 * Client column.
+	 *
+	 * The name filters the list on this client, like the author column
+	 * of the posts list; the client ID is in the tooltip.
+	 *
+	 * @param GrantRow $item Grant.
+	 * @return string
+	 */
+	protected function column_client( $item ): string {
 		return \sprintf(
-			'<strong><a href="%s" title="%s">%s</a></strong>%s',
+			'<strong><a href="%s" title="%s">%s</a></strong>',
 			\esc_url( AdminPage::url( 'solvebeam-oauth-connections', [ 'client_id' => $item['client_id'] ] ) ),
 			\esc_attr( $item['client_id'] ),
-			\esc_html( $item['client_name'] ?? \__( 'Unknown client', 'solvebeam-oauth-server' ) ),
-			$this->row_actions( $actions )
+			\esc_html( $item['client_name'] ?? \__( 'Unknown client', 'solvebeam-oauth-server' ) )
 		);
 	}
 
