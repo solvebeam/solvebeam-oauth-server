@@ -58,6 +58,22 @@ final readonly class TokenController {
 	 */
 	public function setup(): void {
 		\add_action( 'rest_api_init', $this->register_routes( ... ) );
+		\add_filter( 'application_password_is_api_request', $this->is_application_password_request( ... ) );
+	}
+
+	/**
+	 * Core's application passwords claim every Basic Authorization header on
+	 * REST requests, and refuse a client ID as unknown username with a 401
+	 * before this endpoint runs. At the token endpoint, that header holds
+	 * client credentials (client_secret_basic), so leave it to us.
+	 *
+	 * @param bool $is_api_request Whether this is an API request.
+	 * @return bool
+	 */
+	private function is_application_password_request( bool $is_api_request ): bool {
+		$route = (string) ( $GLOBALS['wp']->query_vars['rest_route'] ?? '' );
+
+		return '/solvebeam-oauth/v1/token' === \untrailingslashit( $route ) ? false : $is_api_request;
 	}
 
 	/**
@@ -86,15 +102,28 @@ final readonly class TokenController {
 	private function token( WP_REST_Request $request ): WP_REST_Response {
 		$params     = $request->get_params();
 		$grant_type = $params['grant_type'] ?? '';
-		$client_id  = (string) ( $params['client_id'] ?? '' );
 
-		// Before anything is used up, such as the authorization code. Only
-		// client_secret_post: core's application passwords claim every Basic
-		// Authorization header on REST requests, and refuse an unknown username.
-		$client_secret = (string) ( $params['client_secret'] ?? '' );
+		$credentials = $this->client_credentials( $request );
 
+		if ( $credentials instanceof WP_REST_Response ) {
+			return $credentials;
+		}
+
+		[ $client_id, $client_secret, $is_basic ] = $credentials;
+
+		$refresh_token = (string) ( $params['refresh_token'] ?? '' );
+		$token         = 'refresh_token' === $grant_type ? $this->tokens->find_refresh_token( $refresh_token ) : null;
+
+		// A public client doesn't have to send its client_id when it refreshes
+		// (RFC 6749 §6): the refresh token tells which client it belongs to. A
+		// confidential client still has to authenticate below.
+		if ( '' === $client_id && null !== $token ) {
+			$client_id = $token['client_id'];
+		}
+
+		// Before anything is used up, such as the authorization code.
 		if ( ! $this->clients->authenticate( $client_id, $client_secret ) ) {
-			return $this->error( 'invalid_client', '' === $client_secret ? 'the client is confidential, but client_secret is missing' : 'the client_secret is wrong', $client_id, 401 );
+			return $this->invalid_client( '' === $client_secret ? 'the client is confidential, but sent no client_secret' : 'the client_secret is wrong', $client_id, $is_basic );
 		}
 
 		if ( 'authorization_code' === $grant_type ) {
@@ -132,14 +161,12 @@ final readonly class TokenController {
 		}
 
 		if ( 'refresh_token' === $grant_type ) {
-			$refresh_token = (string) ( $params['refresh_token'] ?? '' );
-			$token         = $this->tokens->find_refresh_token( $refresh_token );
-			$now           = \gmdate( 'Y-m-d H:i:s' );
+			$now = \gmdate( 'Y-m-d H:i:s' );
 
 			$reason = match ( true ) {
 				null === $token => 'the refresh token is unknown: never issued by this site, or cleaned up after it expired',
 				null !== $token['revoked_at'] => 'the grant of the refresh token was revoked',
-				$client_id !== $token['client_id'] => 'the refresh token was issued to another client',
+				$client_id !== $token['client_id'] => 'the refresh token was issued to client "' . $token['client_id'] . '", not to client "' . $client_id . '"',
 				$token['expires_at'] <= $now => 'the refresh token expired at ' . $token['expires_at'] . ' UTC',
 				null !== $token['superseded_at'] => 'the refresh token was used at ' . $token['used_at'] . ' UTC, and a newer refresh token of its grant was used at ' . $token['superseded_at'] . ' UTC',
 				default => null,
@@ -164,6 +191,66 @@ final readonly class TokenController {
 		}
 
 		return $this->error( 'unsupported_grant_type', 'grant_type must be authorization_code or refresh_token', $client_id );
+	}
+
+	/**
+	 * Client credentials (RFC 6749 §2.3.1): in a Basic Authorization header
+	 * (client_secret_basic, which servers must support), or as client_id and
+	 * client_secret in the body (client_secret_post). Public clients only send
+	 * a client_id.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return array{0: string, 1: string, 2: bool}|WP_REST_Response Client ID, client secret and whether Basic was used, or an error.
+	 */
+	private function client_credentials( WP_REST_Request $request ): array|WP_REST_Response {
+		$body_client_id     = (string) ( $request->get_param( 'client_id' ) ?? '' );
+		$body_client_secret = (string) ( $request->get_param( 'client_secret' ) ?? '' );
+
+		// WP_REST_Server::get_headers() also finds the header in
+		// REDIRECT_HTTP_AUTHORIZATION and PHP_AUTH_USER/PHP_AUTH_PW.
+		if ( ! \preg_match( '/^Basic\s+(\S+)$/i', (string) $request->get_header( 'authorization' ), $matches ) ) {
+			return [ $body_client_id, $body_client_secret, false ];
+		}
+
+		$decoded = \base64_decode( $matches[1], true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- HTTP Basic authentication.
+
+		if ( false === $decoded || ! \str_contains( $decoded, ':' ) ) {
+			return $this->invalid_client( 'the Basic Authorization header is malformed', $body_client_id, true );
+		}
+
+		// Both parts are form-urlencoded before they're joined (RFC 6749 §2.3.1).
+		[ $client_id, $client_secret ] = \array_map( urldecode( ... ), \explode( ':', $decoded, 2 ) );
+
+		$reason = match ( true ) {
+			'' !== $body_client_secret => 'the client sent a client_secret both in the Authorization header and in the body',
+			'' !== $body_client_id && $body_client_id !== $client_id => 'the client_id in the body differs from the one in the Authorization header',
+			default => null,
+		};
+
+		if ( null !== $reason ) {
+			return $this->invalid_client( $reason, $client_id, true );
+		}
+
+		return [ $client_id, $client_secret, true ];
+	}
+
+	/**
+	 * Failed client authentication: a 401, with a Basic challenge when the
+	 * client tried Basic (RFC 6749 §5.2).
+	 *
+	 * @param string $reason    Reason, for the log.
+	 * @param string $client_id Client ID.
+	 * @param bool   $is_basic  Whether the client used a Basic Authorization header.
+	 * @return WP_REST_Response
+	 */
+	private function invalid_client( string $reason, string $client_id, bool $is_basic ): WP_REST_Response {
+		$response = $this->error( 'invalid_client', $reason, $client_id, 401 );
+
+		if ( $is_basic ) {
+			$response->header( 'WWW-Authenticate', 'Basic realm="solvebeam-oauth"' );
+		}
+
+		return $response;
 	}
 
 	/**

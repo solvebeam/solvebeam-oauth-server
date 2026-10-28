@@ -144,8 +144,10 @@ final readonly class RegistrationController {
 			'token_endpoint_auth_method' => 'none',
 		];
 
+		// The token endpoint accepts the secret either way. Name the method the
+		// client asked for; client_secret_basic is the default (RFC 7591 §2).
 		if ( null !== $client_secret ) {
-			$response['token_endpoint_auth_method'] = 'client_secret_post';
+			$response['token_endpoint_auth_method'] = 'client_secret_basic' === ( $body['token_endpoint_auth_method'] ?? 'client_secret_basic' ) ? 'client_secret_basic' : 'client_secret_post';
 			$response['client_secret']              = $client_secret;
 			$response['client_secret_expires_at']   = 0;
 		}

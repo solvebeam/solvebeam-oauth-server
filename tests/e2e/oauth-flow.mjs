@@ -11,7 +11,12 @@
  *   cimd  Client ID Metadata Document: the client_id is an https URL. The
  *         document is served by dev/mu-plugins/solvebeam-oauth-server-dev-e2e-client.php,
  *         so this flow only works on the local dev environments.
- *   dcr   Dynamic Client Registration (POST /register), the fallback.
+ *   dcr   Dynamic Client Registration (POST /register), the fallback, as a
+ *         public client (loopback redirect URI, no secret).
+ *   dcr-confidential
+ *         The same with an https redirect URI, like an online client such as
+ *         Copilot Studio: it gets a client_secret, and authenticates with HTTP
+ *         Basic (client_secret_basic) and in the body (client_secret_post).
  *
  * Usage:
  *   node tests/e2e/oauth-flow.mjs [site-url]
@@ -20,8 +25,8 @@
  *   WP_URL     Site URL (default: http://127.0.0.1:9401, Playground), or pass it as argument.
  *   WP_USER    WordPress username (default: admin).
  *   WP_PASS    WordPress password (default: password).
- *   E2E_FLOWS  Comma-separated flows to run (default: cimd,dcr). Use `dcr`
- *              against a site without the dev mu-plugins.
+ *   E2E_FLOWS  Comma-separated flows to run (default: cimd,dcr,dcr-confidential).
+ *              Leave out `cimd` against a site without the dev mu-plugins.
  */
 
 import { createHash, randomBytes } from 'node:crypto';
@@ -29,7 +34,7 @@ import { createHash, randomBytes } from 'node:crypto';
 const siteUrl = ( process.argv[ 2 ] ?? process.env.WP_URL ?? 'http://127.0.0.1:9401' ).replace( /\/$/, '' );
 const user = process.env.WP_USER ?? 'admin';
 const pass = process.env.WP_PASS ?? 'password';
-const flows = ( process.env.E2E_FLOWS ?? 'cimd,dcr' ).split( ',' ).map( ( flow ) => flow.trim() );
+const flows = ( process.env.E2E_FLOWS ?? 'cimd,dcr,dcr-confidential' ).split( ',' ).map( ( flow ) => flow.trim() );
 const resourceUrl = `${ siteUrl }/wp-json/wp/v2/users/me`;
 const otherUrl = `${ siteUrl }/wp-json/wp/v2/settings`;
 
@@ -58,10 +63,10 @@ function base64url( buffer ) {
 	return buffer.toString( 'base64' ).replace( /\+/g, '-' ).replace( /\//g, '_' ).replace( /=+$/, '' );
 }
 
-async function token( params ) {
+async function token( params, headers = {} ) {
 	const response = await loggingFetch( metadata.token_endpoint, {
 		method: 'POST',
-		headers: { 'content-type': 'application/x-www-form-urlencoded' },
+		headers: { 'content-type': 'application/x-www-form-urlencoded', ...headers },
 		body: new URLSearchParams( params ),
 	} );
 
@@ -141,15 +146,20 @@ async function runFlow( flow ) {
 	console.log( '\n2. Client identification:' );
 	// CIMD: the document lists http://localhost/callback without a port, so
 	// this also checks that loopback redirects may use any port (RFC 8252).
-	const redirectUrl = 'cimd' === flow ? 'http://localhost:33419/callback' : 'http://localhost:33418/callback';
+	const redirectUrl = {
+		cimd: 'http://localhost:33419/callback',
+		dcr: 'http://localhost:33418/callback',
+		'dcr-confidential': 'https://e2e-client.solvebeam-oauth-server.invalid/callback',
+	}[ flow ];
 	let clientId = cimdClientId;
+	let clientSecret = null;
 
-	if ( 'dcr' === flow ) {
+	if ( flow.startsWith( 'dcr' ) ) {
 		const registration = await loggingFetch( metadata.registration_endpoint, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify( {
-				client_name: 'SolveBeam OAuth Server e2e test (DCR)',
+				client_name: `SolveBeam OAuth Server e2e test (${ flow })`,
 				redirect_uris: [ redirectUrl ],
 				grant_types: [ 'authorization_code', 'refresh_token' ],
 				response_types: [ 'code' ],
@@ -157,13 +167,22 @@ async function runFlow( flow ) {
 			} ),
 		} );
 
-		clientId = ( await registration.json() ).client_id;
+		const registered = await registration.json();
+		clientId = registered.client_id;
+		clientSecret = registered.client_secret ?? null;
 		expect( clientId?.startsWith( 'solvebeam_oauth_client_' ), `Expected a registered client_id, got "${ clientId }".` );
+		expect( ( 'dcr-confidential' === flow ) === ( null !== clientSecret ), `Expected a client_secret only for an https redirect URI, got ${ JSON.stringify( registered ) }.` );
 	} else {
 		expect( metadata.client_id_metadata_document_supported, 'client_id_metadata_document_supported is not advertised.' );
 	}
 
 	console.log( `  client_id: ${ clientId }` );
+
+	// How the client authenticates at the token endpoint: a confidential
+	// client with HTTP Basic (client_secret_basic), a public one with only its
+	// client_id in the body.
+	const basic = { authorization: `Basic ${ Buffer.from( `${ encodeURIComponent( clientId ) }:${ encodeURIComponent( clientSecret ) }` ).toString( 'base64' ) }` };
+	const auth = ( params ) => ( clientSecret ? token( params, basic ) : token( { ...params, client_id: clientId } ) );
 
 	console.log( '\n3. User approves in the browser:' );
 	const verifier = base64url( randomBytes( 32 ) );
@@ -182,10 +201,9 @@ async function runFlow( flow ) {
 	const code = await approveInBrowser( authorizationUrl, redirectUrl );
 
 	console.log( '\n4. Exchange code for tokens:' );
-	const issued = await token( {
+	const issued = await auth( {
 		grant_type: 'authorization_code',
 		code,
-		client_id: clientId,
 		redirect_uri: redirectUrl,
 		code_verifier: verifier,
 		resource: resourceUrl,
@@ -203,28 +221,49 @@ async function runFlow( flow ) {
 	console.log( '  another route refuses the token' );
 
 	console.log( '\n6. Refresh (rotation):' );
-	const refreshed = await token( { grant_type: 'refresh_token', refresh_token: issued.body.refresh_token, client_id: clientId } );
+	const refreshed = await auth( { grant_type: 'refresh_token', refresh_token: issued.body.refresh_token } );
 	expect( 200 === refreshed.status && refreshed.body.access_token, `Refresh failed: ${ JSON.stringify( refreshed.body ) }` );
 	expect( 200 === ( await getWithToken( resourceUrl, refreshed.body.access_token ) ).status, 'Resource refused the refreshed access token.' );
 
 	// A used refresh token keeps working until a newer one is used: for clients that lose a refresh response.
-	const reused = await token( { grant_type: 'refresh_token', refresh_token: issued.body.refresh_token, client_id: clientId } );
+	const reused = await auth( { grant_type: 'refresh_token', refresh_token: issued.body.refresh_token } );
 	expect( 200 === reused.status, `The old refresh token is refused before a newer one was used: ${ JSON.stringify( reused.body ) }` );
 	console.log( '  the old refresh token still works until a newer one is used' );
 
-	const newer = await token( { grant_type: 'refresh_token', refresh_token: reused.body.refresh_token, client_id: clientId } );
+	const newer = await auth( { grant_type: 'refresh_token', refresh_token: reused.body.refresh_token } );
 	expect( 200 === newer.status, `The newest refresh token is refused: ${ JSON.stringify( newer.body ) }` );
 
-	const superseded = await token( { grant_type: 'refresh_token', refresh_token: issued.body.refresh_token, client_id: clientId } );
+	const superseded = await auth( { grant_type: 'refresh_token', refresh_token: issued.body.refresh_token } );
 	expect( 400 === superseded.status, `The old refresh token still works after a newer one was used (HTTP ${ superseded.status }).` );
 	console.log( '  once a newer refresh token is used, the old one is refused' );
+
+	console.log( '\n7. Client authentication:' );
+	const latest = { grant_type: 'refresh_token', refresh_token: newer.body.refresh_token };
+
+	if ( clientSecret ) {
+		const anonymous = await token( latest );
+		expect( 401 === anonymous.status, `A confidential client refreshed without its secret (HTTP ${ anonymous.status }).` );
+
+		const wrongSecret = await token( latest, { authorization: `Basic ${ Buffer.from( `${ clientId }:wrong` ).toString( 'base64' ) }` } );
+		expect( 401 === wrongSecret.status, `A wrong client_secret was accepted (HTTP ${ wrongSecret.status }).` );
+		console.log( '  without its secret, or with a wrong one, a confidential client is refused' );
+
+		const post = await token( { ...latest, client_id: clientId, client_secret: clientSecret } );
+		expect( 200 === post.status, `client_secret_post was refused: ${ JSON.stringify( post.body ) }` );
+		console.log( '  client_secret_post works too' );
+	} else {
+		// RFC 6749 §6: a public client doesn't have to send its client_id when it refreshes.
+		const withoutClientId = await token( latest );
+		expect( 200 === withoutClientId.status, `A refresh without client_id was refused: ${ JSON.stringify( withoutClientId.body ) }` );
+		console.log( '  a public client may refresh without its client_id' );
+	}
 
 	console.log( `\n✓ ${ flow.toUpperCase() } flow works end to end.` );
 }
 
 for ( const flow of flows ) {
-	if ( ! [ 'cimd', 'dcr' ].includes( flow ) ) {
-		fail( `Unknown flow "${ flow }" in E2E_FLOWS (use cimd, dcr).` );
+	if ( ! [ 'cimd', 'dcr', 'dcr-confidential' ].includes( flow ) ) {
+		fail( `Unknown flow "${ flow }" in E2E_FLOWS (use cimd, dcr, dcr-confidential).` );
 	}
 
 	await runFlow( flow );

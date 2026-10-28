@@ -297,7 +297,9 @@ final class BearerTokenAuthentication {
 	 * @return WP_HTTP_Response
 	 */
 	private function add_www_authenticate_header( WP_HTTP_Response $response, WP_REST_Server $server, WP_REST_Request $request ): WP_HTTP_Response {
-		if ( 401 !== $response->get_status() ) {
+		// The OAuth endpoints aren't protected resources: a 401 of the token
+		// endpoint is about client authentication, with its own challenge.
+		if ( 401 !== $response->get_status() || \str_starts_with( $request->get_route(), '/solvebeam-oauth/v1' ) ) {
 			return $response;
 		}
 

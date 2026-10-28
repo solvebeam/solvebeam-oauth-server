@@ -42,7 +42,9 @@ Any logged-in user may connect a client. The token can't do more than that user 
 The server supports both ways the MCP spec offers for clients it has never seen before:
 
 - **Client ID Metadata Documents (CIMD, preferred).** The `client_id` is an https URL, such as `https://claude.ai/oauth/mcp-oauth-client-metadata`, that serves the client's name and `redirect_uris` as JSON. The server fetches it at `/authorize` and checks that the document's `client_id` matches the URL exactly and that the redirect URI is listed. Once a user approved the client, it is stored, and that row also caches the document (it respects `Cache-Control: max-age`, within 5 minutes to 1 day). Clients nobody approved are fetched on each request and never stored. The metadata advertises this with `client_id_metadata_document_supported: true`. In Claude's connector dialog this is "Use Claude's published identity".
-- **Dynamic Client Registration (DCR, fallback).** The client registers itself with `POST /register` and gets a `client_id` back. Without a `client_name`, the client is named after the host of its redirect URI. A client whose redirect URIs are all https is confidential: it also gets a `client_secret` (stored as a SHA-256 hash) and must send it as `client_secret_post` at `/token`. Clients with a loopback redirect URI stay public.
+- **Dynamic Client Registration (DCR, fallback).** The client registers itself with `POST /register` and gets a `client_id` back. Without a `client_name`, the client is named after the host of its redirect URI. A client whose redirect URIs are all https is confidential: it also gets a `client_secret` (stored as a SHA-256 hash) Clients with a loopback redirect URI stay public.
+
+At `/token`, a confidential client authenticates with HTTP Basic (`client_secret_basic`, which RFC 6749 §2.3.1 requires servers to support) or with `client_id` and `client_secret` in the body (`client_secret_post`). Core's application passwords would claim the Basic header, so they are switched off for `/token`. A public client sends only its `client_id`, and may leave it out when it refreshes: the refresh token tells which client it is (RFC 6749 §6).
 
 Safeguards for CIMD:
 
@@ -102,7 +104,7 @@ Things to know:
 
 - **Only Streamable HTTP.** Copilot Studio no longer supports the SSE transport (since August 2025), so the MCP server must offer Streamable HTTP.
 - **Use Dynamic discovery, not Dynamic or Manual.** *Manual* asks for a client ID and secret, which this plugin only hands out through dynamic client registration; there is no admin screen to create a client. *API key* isn't supported.
-- **It registers as a confidential client.** Its redirect URIs are https, so it gets a `client_secret` (see [Client identification](#client-identification)). It asks for no client authentication, but only refreshes tokens with a secret.
+- **It registers as a confidential client.** Its redirect URIs are https, so it gets a `client_secret` (see [Client identification](#client-identification)). It asks for no client authentication (`none`). Clients registered before client secrets existed stay public; they may refresh without sending their `client_id`.
 - **No resource indicator.** The token is valid for the whole REST API, see [Resources](#resources-which-route-accepts-a-token).
 - **Data policies apply.** Copilot Studio reaches MCP servers through Power Platform connectors, so a Power Platform data policy (DLP) that blocks connectors also blocks the MCP server.
 - **Cloudflare may block it.** See [Cloudflare Bot Fight Mode](#cloudflare-bot-fight-mode).
