@@ -126,22 +126,34 @@ final class ClientRepository {
 	}
 
 	/**
-	 * Whether a client authenticates at the token endpoint: a confidential
-	 * client with its secret, a public client (and any client that isn't
-	 * stored, such as a CIMD client) without one.
+	 * Authenticates a client at the token endpoint. Every client there is
+	 * stored: registered via DCR, or a CIMD client a user approved. The
+	 * method must fit the client type: none for a public client, one of the
+	 * secret methods for a confidential client. RFC 6749 §2.3.1 requires
+	 * Basic for every client with a secret, so both secret methods are
+	 * accepted, whichever the client registered.
 	 *
-	 * @param string $client_id     Client ID.
-	 * @param string $client_secret Client secret, empty if none was sent.
-	 * @return bool
+	 * @param ClientCredentials $credentials Client credentials.
+	 * @return void
+	 * @throws OAuthException When the client doesn't authenticate.
 	 */
-	public function authenticate( string $client_id, string $client_secret ): bool {
-		$row = $this->find( $client_id );
+	public function authenticate( ClientCredentials $credentials ): void {
+		$client_id = $credentials->client_id;
+		$row       = $this->find( $client_id );
+		$type      = ClientType::from( $row['client_type'] ?? ClientType::Public->value );
 
-		if ( null === $row || 'confidential' !== $row['client_type'] ) {
-			return true;
+		$reason = match ( true ) {
+			'' === $client_id => 'the client sent no client_id',
+			null === $row => \sprintf( 'client "%s" is unknown: never registered or approved, or deleted', $client_id ),
+			ClientStatus::Blocked->value === $row['status'] => \sprintf( 'client "%s" is blocked', $client_id ),
+			$type !== $credentials->method->client_type() => \sprintf( 'client "%s" is %s, but authenticated with %s', $client_id, $type->value, $credentials->method->value ),
+			ClientType::Confidential === $type && ! \hash_equals( (string) $row['client_secret_hash'], $this->hash_secret( $credentials->client_secret ) ) => \sprintf( 'the client_secret of client "%s" is wrong', $client_id ),
+			default => null,
+		};
+
+		if ( null !== $reason ) {
+			throw OAuthException::invalid_client( $reason, $credentials->method );
 		}
-
-		return '' !== $client_secret && \hash_equals( (string) $row['client_secret_hash'], $this->hash_secret( $client_secret ) );
 	}
 
 	/**
@@ -191,7 +203,7 @@ final class ClientRepository {
 		}
 
 		if ( null !== $client_secret ) {
-			$data['client_type']        = 'confidential';
+			$data['client_type']        = ClientType::Confidential->value;
 			$data['client_secret_hash'] = $this->hash_secret( $client_secret );
 		}
 

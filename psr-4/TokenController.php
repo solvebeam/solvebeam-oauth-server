@@ -94,163 +94,139 @@ final readonly class TokenController {
 	}
 
 	/**
-	 * Token.
+	 * Token request. Every refusal is an OAuthException, logged with its
+	 * reason.
 	 *
 	 * @param WP_REST_Request $request Request.
 	 * @return WP_REST_Response
 	 */
 	private function token( WP_REST_Request $request ): WP_REST_Response {
-		$params     = $request->get_params();
-		$grant_type = $params['grant_type'] ?? '';
+		try {
+			return $this->grant( $request );
+		} catch ( OAuthException $e ) {
+			$this->logger->notice(
+				'Token request refused with {error}: {reason}.',
+				[
+					'error'     => $e->error,
+					'reason'    => $e->getMessage(),
+					'client_id' => $request->get_param( 'client_id' ),
+				]
+			);
 
-		$credentials = $this->client_credentials( $request );
-
-		if ( $credentials instanceof WP_REST_Response ) {
-			return $credentials;
+			return $e->to_response();
 		}
-
-		[ $client_id, $client_secret, $is_basic ] = $credentials;
-
-		$refresh_token = (string) ( $params['refresh_token'] ?? '' );
-		$token         = 'refresh_token' === $grant_type ? $this->tokens->find_refresh_token( $refresh_token ) : null;
-
-		// A public client doesn't have to send its client_id when it refreshes
-		// (RFC 6749 §6): the refresh token tells which client it belongs to. A
-		// confidential client still has to authenticate below.
-		if ( '' === $client_id && null !== $token ) {
-			$client_id = $token['client_id'];
-		}
-
-		// Before anything is used up, such as the authorization code.
-		if ( ! $this->clients->authenticate( $client_id, $client_secret ) ) {
-			return $this->invalid_client( '' === $client_secret ? 'the client is confidential, but sent no client_secret' : 'the client_secret is wrong', $client_id, $is_basic );
-		}
-
-		if ( 'authorization_code' === $grant_type ) {
-			$data = $this->tokens->consume_code( (string) ( $params['code'] ?? '' ) );
-
-			if ( ! $data ) {
-				return $this->error( 'invalid_grant', 'the authorization code is unknown, expired or already used', $client_id );
-			}
-
-			$verifier = (string) ( $params['code_verifier'] ?? '' );
-			$expected = $this->base64url_encode( \hash( 'sha256', $verifier, true ) );
-
-			$reason = match ( true ) {
-				$client_id !== $data['client_id'] => 'client_id does not match the authorization request',
-				( $params['redirect_uri'] ?? '' ) !== $data['redirect_uri'] => 'redirect_uri does not match the authorization request',
-				! \hash_equals( $data['code_challenge'], $expected ) => 'the PKCE code_verifier does not match the code_challenge',
-				default => null,
-			};
-
-			if ( null !== $reason ) {
-				return $this->error( 'invalid_grant', $reason, $client_id );
-			}
-
-			// The resource sent here, if any, must match the one at /authorize (RFC 8707),
-			// which may be empty: a token for the whole REST API.
-			$resource = (string) ( $params['resource'] ?? '' );
-
-			if ( '' !== $resource && \untrailingslashit( $resource ) !== \untrailingslashit( $data['resource'] ) ) {
-				return $this->error( 'invalid_target', 'the resource does not match the authorization request', $client_id );
-			}
-
-			$grant_id = $this->grants->create( $data['user_id'], $data['client_id'], $data['resource'] );
-
-			return $this->issue( $grant_id, $client_id, [ 'resource' => $data['resource'] ] );
-		}
-
-		if ( 'refresh_token' === $grant_type ) {
-			$now = \gmdate( 'Y-m-d H:i:s' );
-
-			$reason = match ( true ) {
-				null === $token => 'the refresh token is unknown: never issued by this site, or cleaned up after it expired',
-				null !== $token['revoked_at'] => 'the grant of the refresh token was revoked',
-				$client_id !== $token['client_id'] => 'the refresh token was issued to client "' . $token['client_id'] . '", not to client "' . $client_id . '"',
-				$token['expires_at'] <= $now => 'the refresh token expired at ' . $token['expires_at'] . ' UTC',
-				null !== $token['superseded_at'] => 'the refresh token was used at ' . $token['used_at'] . ' UTC, and a newer refresh token of its grant was used at ' . $token['superseded_at'] . ' UTC',
-				default => null,
-			};
-
-			if ( null !== $reason ) {
-				return $this->error( 'invalid_grant', $reason . ' (refresh token ' . $this->tokens->fingerprint( $refresh_token ) . ')', $client_id );
-			}
-
-			if ( ! $this->tokens->use_refresh_token( (int) $token['id'], (int) $token['grant_id'] ) ) {
-				$this->logger->notice(
-					'Client {client_id} used a refresh token again; no newer refresh token was used yet, so it still works.',
-					[
-						'client_id' => $client_id,
-						'grant_id'  => $token['grant_id'],
-						'used_at'   => $token['used_at'],
-					]
-				);
-			}
-
-			return $this->issue( (int) $token['grant_id'], $client_id, [ 'refresh_token_used' => $this->tokens->fingerprint( $refresh_token ) ] );
-		}
-
-		return $this->error( 'unsupported_grant_type', 'grant_type must be authorization_code or refresh_token', $client_id );
 	}
 
 	/**
-	 * Client credentials (RFC 6749 §2.3.1): in a Basic Authorization header
-	 * (client_secret_basic, which servers must support), or as client_id and
-	 * client_secret in the body (client_secret_post). Public clients only send
-	 * a client_id.
+	 * Hands the request to its grant type, with the client's credentials.
 	 *
 	 * @param WP_REST_Request $request Request.
-	 * @return array{0: string, 1: string, 2: bool}|WP_REST_Response Client ID, client secret and whether Basic was used, or an error.
+	 * @return WP_REST_Response
+	 * @throws OAuthException When the request is refused.
 	 */
-	private function client_credentials( WP_REST_Request $request ): array|WP_REST_Response {
-		$body_client_id     = (string) ( $request->get_param( 'client_id' ) ?? '' );
-		$body_client_secret = (string) ( $request->get_param( 'client_secret' ) ?? '' );
+	private function grant( WP_REST_Request $request ): WP_REST_Response {
+		$credentials = ClientCredentials::from_request( $request );
 
-		// WP_REST_Server::get_headers() also finds the header in
-		// REDIRECT_HTTP_AUTHORIZATION and PHP_AUTH_USER/PHP_AUTH_PW.
-		if ( ! \preg_match( '/^Basic\s+(\S+)$/i', (string) $request->get_header( 'authorization' ), $matches ) ) {
-			return [ $body_client_id, $body_client_secret, false ];
+		return match ( $request->get_param( 'grant_type' ) ) {
+			'authorization_code' => $this->authorization_code_grant( $request, $credentials ),
+			'refresh_token'      => $this->refresh_token_grant( $request, $credentials ),
+			default              => throw new OAuthException( 'unsupported_grant_type', 'grant_type must be authorization_code or refresh_token' ),
+		};
+	}
+
+	/**
+	 * Authorization code grant (RFC 6749 §4.1.3), with PKCE (RFC 7636).
+	 *
+	 * @param WP_REST_Request   $request     Request.
+	 * @param ClientCredentials $credentials Client credentials.
+	 * @return WP_REST_Response
+	 * @throws OAuthException When the client or the code is refused.
+	 */
+	private function authorization_code_grant( WP_REST_Request $request, ClientCredentials $credentials ): WP_REST_Response {
+		// Before the code is used up.
+		$this->clients->authenticate( $credentials );
+
+		$data = $this->tokens->consume_code( (string) $request->get_param( 'code' ) );
+
+		if ( null === $data ) {
+			throw new OAuthException( 'invalid_grant', 'the authorization code is unknown, expired or already used' );
 		}
 
-		$decoded = \base64_decode( $matches[1], true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- HTTP Basic authentication.
-
-		if ( false === $decoded || ! \str_contains( $decoded, ':' ) ) {
-			return $this->invalid_client( 'the Basic Authorization header is malformed', $body_client_id, true );
-		}
-
-		// Both parts are form-urlencoded before they're joined (RFC 6749 §2.3.1).
-		[ $client_id, $client_secret ] = \array_map( urldecode( ... ), \explode( ':', $decoded, 2 ) );
+		$expected = $this->base64url_encode( \hash( 'sha256', (string) $request->get_param( 'code_verifier' ), true ) );
 
 		$reason = match ( true ) {
-			'' !== $body_client_secret => 'the client sent a client_secret both in the Authorization header and in the body',
-			'' !== $body_client_id && $body_client_id !== $client_id => 'the client_id in the body differs from the one in the Authorization header',
+			$credentials->client_id !== $data['client_id'] => 'client_id does not match the authorization request',
+			(string) $request->get_param( 'redirect_uri' ) !== $data['redirect_uri'] => 'redirect_uri does not match the authorization request',
+			! \hash_equals( $data['code_challenge'], $expected ) => 'the PKCE code_verifier does not match the code_challenge',
 			default => null,
 		};
 
 		if ( null !== $reason ) {
-			return $this->invalid_client( $reason, $client_id, true );
+			throw new OAuthException( 'invalid_grant', $reason );
 		}
 
-		return [ $client_id, $client_secret, true ];
+		// The resource sent here, if any, must match the one at /authorize (RFC 8707),
+		// which may be empty: a token for the whole REST API.
+		$resource = (string) $request->get_param( 'resource' );
+
+		if ( '' !== $resource && \untrailingslashit( $resource ) !== \untrailingslashit( $data['resource'] ) ) {
+			throw new OAuthException( 'invalid_target', 'the resource does not match the authorization request' );
+		}
+
+		$grant_id = $this->grants->create( $data['user_id'], $data['client_id'], $data['resource'] );
+
+		return $this->issue( $grant_id, $data['client_id'], [ 'resource' => $data['resource'] ] );
 	}
 
 	/**
-	 * Failed client authentication: a 401, with a Basic challenge when the
-	 * client tried Basic (RFC 6749 §5.2).
+	 * Refresh token grant (RFC 6749 §6), with rotation.
 	 *
-	 * @param string $reason    Reason, for the log.
-	 * @param string $client_id Client ID.
-	 * @param bool   $is_basic  Whether the client used a Basic Authorization header.
+	 * @param WP_REST_Request   $request     Request.
+	 * @param ClientCredentials $credentials Client credentials.
 	 * @return WP_REST_Response
+	 * @throws OAuthException When the client or the refresh token is refused.
 	 */
-	private function invalid_client( string $reason, string $client_id, bool $is_basic ): WP_REST_Response {
-		$response = $this->error( 'invalid_client', $reason, $client_id, 401 );
+	private function refresh_token_grant( WP_REST_Request $request, ClientCredentials $credentials ): WP_REST_Response {
+		$refresh_token = (string) $request->get_param( 'refresh_token' );
+		$fingerprint   = $this->tokens->fingerprint( $refresh_token );
+		$token         = $this->tokens->find_refresh_token( $refresh_token );
 
-		if ( $is_basic ) {
-			$response->header( 'WWW-Authenticate', 'Basic realm="solvebeam-oauth"' );
+		if ( null === $token ) {
+			throw new OAuthException( 'invalid_grant', 'the refresh token is unknown: never issued by this site, or cleaned up after it expired (refresh token ' . $fingerprint . ')' );
 		}
 
-		return $response;
+		// A public client doesn't have to send its client_id here (RFC 6749 §6):
+		// the refresh token tells which client it belongs to.
+		if ( '' === $credentials->client_id ) {
+			$credentials = $credentials->with_client_id( $token['client_id'] );
+		}
+
+		$this->clients->authenticate( $credentials );
+
+		$reason = match ( true ) {
+			$credentials->client_id !== $token['client_id'] => 'the refresh token was issued to client "' . $token['client_id'] . '", not to client "' . $credentials->client_id . '"',
+			null !== $token['revoked_at'] => 'the grant of the refresh token was revoked',
+			$token['expires_at'] <= \gmdate( 'Y-m-d H:i:s' ) => 'the refresh token expired at ' . $token['expires_at'] . ' UTC',
+			null !== $token['superseded_at'] => 'the refresh token was used at ' . $token['used_at'] . ' UTC, and a newer refresh token of its grant was used at ' . $token['superseded_at'] . ' UTC',
+			default => null,
+		};
+
+		if ( null !== $reason ) {
+			throw new OAuthException( 'invalid_grant', $reason . ' (refresh token ' . $fingerprint . ')' );
+		}
+
+		if ( ! $this->tokens->use_refresh_token( (int) $token['id'], (int) $token['grant_id'] ) ) {
+			$this->logger->notice(
+				'Client {client_id} used a refresh token again; no newer refresh token was used yet, so it still works.',
+				[
+					'client_id' => $credentials->client_id,
+					'grant_id'  => $token['grant_id'],
+					'used_at'   => $token['used_at'],
+				]
+			);
+		}
+
+		return $this->issue( (int) $token['grant_id'], $credentials->client_id, [ 'refresh_token_used' => $fingerprint ] );
 	}
 
 	/**
@@ -275,7 +251,7 @@ final readonly class TokenController {
 			] + $context
 		);
 
-		return $this->token_response( $tokens );
+		return new WP_REST_Response( $tokens, 200, [ 'Cache-Control' => 'no-store' ] );
 	}
 
 	/**
@@ -286,41 +262,5 @@ final readonly class TokenController {
 	 */
 	private function base64url_encode( string $data ): string {
 		return \rtrim( \strtr( \base64_encode( $data ), '+/', '-_' ), '=' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- base64url for PKCE (RFC 7636).
-	}
-
-	/**
-	 * Error response. The reason is only logged: the client gets the OAuth
-	 * error code.
-	 *
-	 * @param string $error     OAuth error code.
-	 * @param string $reason    Reason, for the log.
-	 * @param string $client_id Client ID.
-	 * @param int    $status    HTTP status: 401 for invalid_client (RFC 6749 §5.2), otherwise 400.
-	 * @return WP_REST_Response
-	 */
-	private function error( string $error, string $reason, string $client_id, int $status = 400 ): WP_REST_Response {
-		$this->logger->notice(
-			'Token request refused with {error}: {reason}.',
-			[
-				'error'     => $error,
-				'reason'    => $reason,
-				'client_id' => $client_id,
-			]
-		);
-
-		return new WP_REST_Response( [ 'error' => $error ], $status );
-	}
-
-	/**
-	 * Token response.
-	 *
-	 * @param array<string, mixed> $tokens Tokens.
-	 * @return WP_REST_Response
-	 */
-	private function token_response( array $tokens ): WP_REST_Response {
-		$response = new WP_REST_Response( $tokens );
-		$response->header( 'Cache-Control', 'no-store' );
-
-		return $response;
 	}
 }

@@ -138,7 +138,7 @@ final class DiscoveryController {
 				'response_types_supported'              => [ 'code' ],
 				'grant_types_supported'                 => [ 'authorization_code', 'refresh_token' ],
 				'code_challenge_methods_supported'      => [ 'S256' ],
-				'token_endpoint_auth_methods_supported' => [ 'client_secret_basic', 'client_secret_post', 'none' ],
+				'token_endpoint_auth_methods_supported' => \array_column( TokenEndpointAuthMethod::cases(), 'value' ),
 				'client_id_metadata_document_supported' => true,
 				// Required by OIDC discovery schema validation in MCP clients. We never
 				// issue ID tokens (no `openid` scope), so the key set stays empty.

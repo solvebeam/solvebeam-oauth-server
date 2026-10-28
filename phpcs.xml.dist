@@ -25,6 +25,7 @@
 		<!-- False positive: PHPCompatibility doesn't recognize $this in enum methods. -->
 		<exclude-pattern>/psr-4/ClientStatus.php</exclude-pattern>
 		<exclude-pattern>/psr-4/RegistrationType.php</exclude-pattern>
+		<exclude-pattern>/psr-4/TokenEndpointAuthMethod.php</exclude-pattern>
 	</rule>
 
 	<rule ref="WordPress.DB.DirectDatabaseQuery">

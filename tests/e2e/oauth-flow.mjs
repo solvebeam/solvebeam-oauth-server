@@ -12,11 +12,11 @@
  *         document is served by dev/mu-plugins/solvebeam-oauth-server-dev-e2e-client.php,
  *         so this flow only works on the local dev environments.
  *   dcr   Dynamic Client Registration (POST /register), the fallback, as a
- *         public client (loopback redirect URI, no secret).
+ *         public client (token_endpoint_auth_method none, no secret).
  *   dcr-confidential
- *         The same with an https redirect URI, like an online client such as
- *         Copilot Studio: it gets a client_secret, and authenticates with HTTP
- *         Basic (client_secret_basic) and in the body (client_secret_post).
+ *         The same with an https redirect URI and token_endpoint_auth_method
+ *         client_secret_basic: it gets a client_secret, and authenticates with
+ *         HTTP Basic (client_secret_basic) and in the body (client_secret_post).
  *
  * Usage:
  *   node tests/e2e/oauth-flow.mjs [site-url]
@@ -163,7 +163,7 @@ async function runFlow( flow ) {
 				redirect_uris: [ redirectUrl ],
 				grant_types: [ 'authorization_code', 'refresh_token' ],
 				response_types: [ 'code' ],
-				token_endpoint_auth_method: 'none',
+				token_endpoint_auth_method: 'dcr-confidential' === flow ? 'client_secret_basic' : 'none',
 			} ),
 		} );
 
@@ -171,7 +171,7 @@ async function runFlow( flow ) {
 		clientId = registered.client_id;
 		clientSecret = registered.client_secret ?? null;
 		expect( clientId?.startsWith( 'solvebeam_oauth_client_' ), `Expected a registered client_id, got "${ clientId }".` );
-		expect( ( 'dcr-confidential' === flow ) === ( null !== clientSecret ), `Expected a client_secret only for an https redirect URI, got ${ JSON.stringify( registered ) }.` );
+		expect( ( 'dcr-confidential' === flow ) === ( null !== clientSecret ), `Expected a client_secret only for client_secret_basic, got ${ JSON.stringify( registered ) }.` );
 	} else {
 		expect( metadata.client_id_metadata_document_supported, 'client_id_metadata_document_supported is not advertised.' );
 	}
@@ -251,11 +251,24 @@ async function runFlow( flow ) {
 		const post = await token( { ...latest, client_id: clientId, client_secret: clientSecret } );
 		expect( 200 === post.status, `client_secret_post was refused: ${ JSON.stringify( post.body ) }` );
 		console.log( '  client_secret_post works too' );
+
+		// RFC 6749 §2.3: one authentication method per request.
+		const both = await token( { ...latest, client_secret: clientSecret }, basic );
+		expect( 400 === both.status, `Basic and client_secret_post at once were accepted (HTTP ${ both.status }).` );
+		console.log( '  two authentication methods at once are refused' );
 	} else {
 		// RFC 6749 §6: a public client doesn't have to send its client_id when it refreshes.
 		const withoutClientId = await token( latest );
 		expect( 200 === withoutClientId.status, `A refresh without client_id was refused: ${ JSON.stringify( withoutClientId.body ) }` );
 		console.log( '  a public client may refresh without its client_id' );
+
+		const unknown = await token( { ...latest, client_id: 'solvebeam_oauth_client_unknown' } );
+		expect( 401 === unknown.status, `An unknown client_id was accepted (HTTP ${ unknown.status }).` );
+		console.log( '  an unknown client is refused' );
+
+		const withSecret = await token( { ...latest, client_id: clientId, client_secret: 'made-up' } );
+		expect( 401 === withSecret.status, `A public client was accepted with a client_secret (HTTP ${ withSecret.status }).` );
+		console.log( '  a public client that sends a secret is refused' );
 	}
 
 	console.log( `\n✓ ${ flow.toUpperCase() } flow works end to end.` );

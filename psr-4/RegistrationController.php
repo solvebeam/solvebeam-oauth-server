@@ -78,12 +78,18 @@ final readonly class RegistrationController {
 		$body          = (array) $request->get_json_params();
 		$redirect_uris = \array_values( (array) ( $body['redirect_uris'] ?? [] ) );
 
+		// How the client will authenticate at the token endpoint, and so whether
+		// it is public or confidential. Without one, client_secret_basic (RFC 7591 §2).
+		$requested   = $body['token_endpoint_auth_method'] ?? TokenEndpointAuthMethod::ClientSecretBasic->value;
+		$auth_method = \is_string( $requested ) ? TokenEndpointAuthMethod::tryFrom( $requested ) : null;
+
 		// The full request is stored as the client's metadata, so cap its size
 		// like a Client ID Metadata Document.
 		$reason = match ( true ) {
 			empty( $redirect_uris ) => 'redirect_uris is missing',
 			\count( $redirect_uris ) !== \count( \array_filter( $redirect_uris, RedirectUri::is_valid( ... ) ) ) => 'redirect_uris contains an invalid URI',
 			\strlen( (string) \wp_json_encode( $body ) ) > 10 * \KB_IN_BYTES => 'the metadata is larger than 10 KB',
+			null === $auth_method => 'token_endpoint_auth_method is not supported',
 			default => null,
 		};
 
@@ -115,13 +121,8 @@ final readonly class RegistrationController {
 			'metadata'      => $body,
 		];
 
-		// A client that only redirects to https is a web app that can keep a
-		// secret, so it gets one, whatever token_endpoint_auth_method it asked
-		// for (the server may choose, RFC 7591 §3.2.1). Copilot Studio asks for
-		// none, but only refreshes tokens with a secret. Loopback clients are
-		// native apps (RFC 8252) and stay public.
-		$is_confidential = [] === \array_filter( $redirect_uris, fn( string $uri ) => 'https' !== \wp_parse_url( $uri, \PHP_URL_SCHEME ) );
-		$client_secret   = $is_confidential ? 'solvebeam_oauth_client_secret_' . TokenStore::random_token() : null;
+		$client_type   = $auth_method->client_type();
+		$client_secret = ClientType::Confidential === $client_type ? 'solvebeam_oauth_client_secret_' . TokenStore::random_token() : null;
 
 		$this->clients->save( $client_id, $client, RegistrationType::Dcr, $client_secret );
 
@@ -130,7 +131,7 @@ final readonly class RegistrationController {
 			[
 				'client_id'     => $client_id,
 				'client_name'   => $client_name,
-				'client_type'   => $is_confidential ? 'confidential' : 'public',
+				'client_type'   => $client_type->value,
 				'redirect_uris' => $redirect_uris,
 			]
 		);
@@ -141,15 +142,12 @@ final readonly class RegistrationController {
 			'redirect_uris'              => $client['redirect_uris'],
 			'grant_types'                => [ 'authorization_code', 'refresh_token' ],
 			'response_types'             => [ 'code' ],
-			'token_endpoint_auth_method' => 'none',
+			'token_endpoint_auth_method' => $auth_method->value,
 		];
 
-		// The token endpoint accepts the secret either way. Name the method the
-		// client asked for; client_secret_basic is the default (RFC 7591 §2).
 		if ( null !== $client_secret ) {
-			$response['token_endpoint_auth_method'] = 'client_secret_basic' === ( $body['token_endpoint_auth_method'] ?? 'client_secret_basic' ) ? 'client_secret_basic' : 'client_secret_post';
-			$response['client_secret']              = $client_secret;
-			$response['client_secret_expires_at']   = 0;
+			$response['client_secret']            = $client_secret;
+			$response['client_secret_expires_at'] = 0;
 		}
 
 		$rest_response = new WP_REST_Response( $response, 201 );
