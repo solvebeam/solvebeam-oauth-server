@@ -8,12 +8,20 @@
 		"env:stop": "wp-env stop",
 		"tunnel:playground": "cloudflared tunnel --config dev/cloudflared-quick-tunnel.yml --url http://127.0.0.1:9401",
 		"tunnel:env": "cloudflared tunnel --config dev/cloudflared-quick-tunnel.yml --url http://localhost:8890",
-		"test:e2e": "node tests/e2e/oauth-flow.mjs"
+		"test:e2e": "node tests/e2e/oauth-flow.mjs",
+		"screenshots": "playwright test --config scripts/screenshots/playwright.config.js && npm run screenshots:frame",
+		"screenshots:clean": "wp-env run cli wp eval-file wp-content/plugins/solvebeam-oauth-server/scripts/screenshots/seed.php clean",
+		"screenshots:frame": "node scripts/screenshots/frame.js && node scripts/screenshots/optimize.js screenshot",
+		"screenshots:seed": "wp-env run cli wp eval-file wp-content/plugins/solvebeam-oauth-server/scripts/screenshots/seed.php seed"
 	},
 	"devDependencies": {
+		"@playwright/test": "^1.66.1",
+		"@wordpress/e2e-test-utils-playwright": "^3.5.1",
 		"@wordpress/env": "^11.16.0",
+		"@wordpress/scripts": "^38.0.1",
 		"@wp-playground/cli": "^3.1.56",
-		"cloudflared": "^0.7.3"
+		"cloudflared": "^0.7.3",
+		"sharp": "^0.35.6"
 	},
 	"engines": {
 		"node": ">=20"

@@ -11,3 +11,6 @@
 
 # WordPress
 /wp-content/
+
+# Playwright
+/artifacts/

@@ -31,6 +31,12 @@ phpstan.neon.dist
 
 /build/
 
+/artifacts/
+
+# Screenshots and their scripts
+/.wordpress-org/
+/scripts/
+
 /node_modules/
 
 /wp-content/

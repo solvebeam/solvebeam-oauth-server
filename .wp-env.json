@@ -10,7 +10,8 @@
 		"solvebeam/solvebeam-quick-login-for-wp-env"
 	],
 	"mappings": {
-		"wp-content/mu-plugins": "./dev/mu-plugins"
+		"wp-content/mu-plugins": "./dev/mu-plugins",
+		"wp-content/plugins/solvebeam-oauth-server-screenshots": "./scripts/screenshots/plugin"
 	},
 	"lifecycleScripts": {
 		"afterStart": "wp-env run cli wp rewrite structure /%postname%/ && wp-env run cli wp language core install nl_NL --activate"

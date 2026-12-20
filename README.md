@@ -6,6 +6,15 @@ The plugin is both sides of OAuth in one: the authorization server (login, conse
 
 **Requirements:** WordPress 6.9+, PHP 8.3+, and **pretty permalinks** (anything but "Plain"). The OAuth issuer URL lives under `/wp-json/` and can't contain a `?rest_route=` query string.
 
+## Screenshots
+
+| | |
+|---|---|
+| ![Users allow an app to act as them, for one REST route](.wordpress-org/screenshot-1.png) | ![The dashboard shows the status, connections, clients and log](.wordpress-org/screenshot-2.png) |
+| ![See who connected which app, and revoke connections](.wordpress-org/screenshot-3.png) | ![Each connection with its access and refresh tokens](.wordpress-org/screenshot-4.png) |
+| ![Block or delete the apps that connect](.wordpress-org/screenshot-5.png) | ![Every OAuth request in the log, to troubleshoot a client](.wordpress-org/screenshot-6.png) |
+| ![Check discovery the way a client does it](.wordpress-org/screenshot-7.png) | |
+
 ## How it works
 
 All endpoints live under `/wp-json/solvebeam-oauth/v1`. The plugin doesn't need `/.well-known/` in the site root, which many shared hosts intercept.
@@ -193,6 +202,8 @@ npm run env:start    # → http://localhost:8890
 npm run env:stop
 ```
 
+In the containers nothing listens on port 8890, so `dev/mu-plugins/solvebeam-oauth-server-dev-loopback.php` sends requests from the site to itself to the `wordpress` container. That keeps the Status checks green in wp-env.
+
 ### End-to-end test
 
 `tests/e2e/oauth-flow.mjs` runs the complete flow with plain `fetch()`, so every step is visible. It plays both roles: the client (discovery, client identification, PKCE, tokens) and the user in the browser (logging in to WordPress and clicking "Allow"). The protected resource is a core route, `/wp/v2/users/me`. After the token exchange it checks that the token works there and not on another route, and that refresh tokens rotate.
@@ -214,6 +225,28 @@ Use `WP_USER` / `WP_PASS` for other credentials. Against a site without the dev 
 ✓ CIMD flow works end to end.
 ✓ DCR flow works end to end.
 ```
+
+### Screenshots
+
+The screenshots in [`.wordpress-org/`](.wordpress-org/) are generated with [Playwright](https://playwright.dev/), see [`scripts/screenshots/`](scripts/screenshots/). They need a running `wp-env`:
+
+```sh
+npm run env:start
+npx playwright install chromium   # once
+npm run screenshots
+```
+
+The captions are in [`captions.js`](scripts/screenshots/captions.js), the numbers match the screenshots.
+
+The screenshots temporarily change the `wp-env` site and restore everything afterwards:
+
+- [`seed.php`](scripts/screenshots/seed.php) copies the four tables of the plugin to `{table}_screenshots` and fills them with fictitious users, clients, connections, tokens and log entries. It sets the site name and switches the site to English, also for the consent screen, which uses the site language.
+- The [screenshots plugin](scripts/screenshots/plugin/solvebeam-oauth-server-screenshots.php), mapped in `.wp-env.json`, registers fictitious MCP routes, because a resource indicator must be a REST route of the site. It is only active while the screenshots are taken.
+- The other plugins are deactivated.
+
+The raw screenshots are saved in `build/screenshots/`, then framed on a canvas with the plugin icon and the caption into `.wordpress-org/` and optimized. To adjust only the frame, run `npm run screenshots:frame`; no WordPress needed. If `wp-env` runs on another port than 8890, set `WP_BASE_URL`, for example `WP_BASE_URL=http://localhost:8898 npm run screenshots`.
+
+If a run is interrupted, `npm run screenshots:clean` removes the demo data and restores the tables and options. To look at the demo data in the admin, run `npm run screenshots:seed`.
 
 ### Testing with online clients via a Cloudflare Quick Tunnel
 
@@ -269,8 +302,11 @@ languages/                                 translations: .pot, nl_NL .po (source
 vendor/                                    Composer autoloader and psr/log (required at runtime)
 dev/mu-plugins/solvebeam-oauth-server-dev-tunnel.php      dev-only: public tunnel URLs
 dev/mu-plugins/solvebeam-oauth-server-dev-e2e-client.php  dev-only: CIMD document for the e2e test
+dev/mu-plugins/solvebeam-oauth-server-dev-loopback.php    dev-only: loopback requests in wp-env, for the Status checks
 dev/cloudflared-quick-tunnel.yml           keeps ~/.cloudflared/config.yml out of quick tunnels
 tests/e2e/oauth-flow.mjs                   end-to-end test with plain fetch()
+scripts/screenshots/                       Playwright screenshots for the README
+.wordpress-org/                            plugin icon and screenshots
 blueprint.json                             WordPress Playground setup
 .wp-env.json                               wp-env setup
 composer.json, phpcs.xml.dist, phpstan.neon.dist   static checks, build and translation scripts
