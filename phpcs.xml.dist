@@ -10,8 +10,9 @@
 	<exclude-pattern type="relative">^wp-content/*</exclude-pattern>
 
 	<config name="minimum_wp_version" value="6.9"/>
+	<config name="testVersion" value="8.3-"/>
 
-	<rule ref="PronamicWP">
+	<rule ref="SolveBeamWP">
 		<!-- Comments where they add something, not a docblock on every function. -->
 		<exclude name="Squiz.Commenting.FunctionComment"/>
 		<exclude name="Squiz.Commenting.FileComment"/>
